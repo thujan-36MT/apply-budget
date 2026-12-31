@@ -34,13 +34,11 @@ import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.BudgetStatus
 import com.example.applybudget.model.BudgetSummary
 import com.example.applybudget.ui.components.AlertBanner
-import com.example.applybudget.ui.components.BudgetProgressCard
+import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.SummaryMetricTile
 import com.example.applybudget.ui.components.formatCurrency
-import com.example.applybudget.ui.theme.DangerRed
-import com.example.applybudget.ui.theme.SuccessGreen
 
 @Composable
 fun BudgetDetailScreen(
@@ -64,12 +62,11 @@ fun BudgetDetailScreen(
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
                 .ifBlank { null }
-            BudgetProgressCard(
+            BudgetSummaryCard(
                 title = application.serviceName,
                 subtitle = detailSubtitle,
-                totalSpent = summary.totalSpent,
-                targetBudget = summary.targetBudget,
-                status = summary.status
+                plannedBudget = summary.targetBudget,
+                totalRecordedExpenses = summary.totalSpent
             )
         }
 
@@ -79,16 +76,13 @@ fun BudgetDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SummaryMetricTile(
-                    label = "Planned",
+                    label = "Estimated Total",
                     value = formatCurrency(summary.totalPlanned),
                     modifier = Modifier.weight(1f)
                 )
                 SummaryMetricTile(
-                    label = if (summary.overBudgetAmount > 0.0) "Over By" else "Remaining",
-                    value = formatCurrency(
-                        if (summary.overBudgetAmount > 0.0) summary.overBudgetAmount else summary.remainingBudget
-                    ),
-                    valueColor = if (summary.overBudgetAmount > 0.0) DangerRed else SuccessGreen,
+                    label = "Expense Items",
+                    value = application.expenses.size.toString(),
                     modifier = Modifier.weight(1f)
                 )
             }

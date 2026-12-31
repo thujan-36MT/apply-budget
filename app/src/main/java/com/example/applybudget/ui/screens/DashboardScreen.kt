@@ -24,15 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.applybudget.model.BudgetStatus
-import com.example.applybudget.ui.components.BudgetProgressCard
+import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.MilestoneItemCard
 import com.example.applybudget.ui.components.SummaryMetricTile
 import com.example.applybudget.ui.components.formatCurrency
 import com.example.applybudget.ui.state.ApplyBudgetUiState
-import com.example.applybudget.ui.theme.DangerRed
 import com.example.applybudget.ui.theme.SuccessGreen
 
 @Composable
@@ -45,11 +43,6 @@ fun DashboardScreen(
     onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val overallStatus = when {
-        uiState.totalBudget > 0.0 && uiState.totalSpent > uiState.totalBudget -> BudgetStatus.OVER_BUDGET
-        uiState.totalBudget > 0.0 && (uiState.totalSpent / uiState.totalBudget) >= 0.8 -> BudgetStatus.APPROACHING_LIMIT
-        else -> BudgetStatus.ON_TRACK
-    }
     val taskProgress = if (uiState.totalTasksCount > 0) {
         (uiState.completedTasksCount.toFloat() / uiState.totalTasksCount.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -61,49 +54,35 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Simple Summary: Planned Budget, Total Recorded Expenses, Remaining Amount
         item {
-            BudgetProgressCard(
-                title = "Overall Application Budget",
-                subtitle = "${uiState.applications.size} active application(s)",
-                totalSpent = uiState.totalSpent,
-                targetBudget = uiState.totalBudget,
-                status = overallStatus
+            BudgetSummaryCard(
+                title = "Overall Budget Summary",
+                subtitle = "${uiState.applications.size} active application(s) • ${uiState.totalExpensesCount} recorded item(s)",
+                plannedBudget = uiState.totalBudget,
+                totalRecordedExpenses = uiState.totalSpent
             )
         }
 
-        // Key Dashboard Metrics: Planned Expenses, Remaining, Completed Tasks, Upcoming Milestones
+        // Secondary Dashboard Metrics: Planned Estimate, Completed Tasks, Upcoming Milestones
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SummaryMetricTile(
-                    label = "Total Planned Expenses",
+                    label = "Est. Expenses",
                     value = formatCurrency(uiState.totalPlanned),
                     modifier = Modifier.weight(1f)
                 )
                 SummaryMetricTile(
-                    label = "Remaining Budget",
-                    value = formatCurrency(uiState.totalRemaining),
-                    valueColor = if (overallStatus == BudgetStatus.OVER_BUDGET) DangerRed else SuccessGreen,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SummaryMetricTile(
                     label = "Completed Tasks",
-                    value = "${uiState.completedTasksCount} / ${uiState.totalTasksCount}",
+                    value = "${uiState.completedTasksCount}/${uiState.totalTasksCount}",
                     valueColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
                 SummaryMetricTile(
-                    label = "Upcoming Milestones",
+                    label = "Milestones",
                     value = uiState.upcomingMilestones.size.toString(),
                     valueColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)

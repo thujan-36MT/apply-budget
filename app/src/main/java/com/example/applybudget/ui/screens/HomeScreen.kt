@@ -37,14 +37,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.NavigationOptionCard
-import com.example.applybudget.ui.components.SummaryMetricTile
-import com.example.applybudget.ui.components.formatCurrency
 import com.example.applybudget.ui.state.ApplyBudgetUiState
 import com.example.applybudget.ui.theme.BrandPrimary
 import com.example.applybudget.ui.theme.BrandSecondary
-import com.example.applybudget.ui.theme.DangerRed
-import com.example.applybudget.ui.theme.SuccessGreen
 
 @Composable
 fun HomeScreen(
@@ -144,32 +141,13 @@ fun HomeScreen(
             }
         }
 
-        // Compact Live Snapshot
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            SummaryMetricTile(
-                label = "Applications",
-                value = uiState.applications.size.toString(),
-                modifier = Modifier.weight(1f)
-            )
-            SummaryMetricTile(
-                label = "Total Budget",
-                value = formatCurrency(uiState.totalBudget),
-                modifier = Modifier.weight(1f)
-            )
-            SummaryMetricTile(
-                label = "Remaining",
-                value = formatCurrency(uiState.totalRemaining),
-                valueColor = if (uiState.totalSpent > uiState.totalBudget && uiState.totalBudget > 0.0) {
-                    DangerRed
-                } else {
-                    SuccessGreen
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
+        // Simple Budget Summary Snapshot
+        BudgetSummaryCard(
+            title = "Budget Summary",
+            subtitle = "${uiState.applications.size} application(s) • ${uiState.totalExpensesCount} expense(s)",
+            plannedBudget = uiState.totalBudget,
+            totalRecordedExpenses = uiState.totalSpent
+        )
 
         // Clear Navigation Options
         Text(

@@ -46,6 +46,148 @@ import com.example.applybudget.ui.theme.WarningContainer
 import java.util.Locale
 
 @Composable
+fun BudgetSummaryCard(
+    plannedBudget: Double,
+    totalRecordedExpenses: Double,
+    modifier: Modifier = Modifier,
+    title: String = "Budget Summary",
+    subtitle: String? = null
+) {
+    val difference = plannedBudget - totalRecordedExpenses
+    val isOverBudget = plannedBudget > 0.0 && difference < 0.0
+    val remainingOrOver = if (isOverBudget) -difference else difference.coerceAtLeast(0.0)
+    val utilization = if (plannedBudget > 0.0) (totalRecordedExpenses / plannedBudget) * 100.0 else 0.0
+    val progress = if (plannedBudget > 0.0) {
+        (totalRecordedExpenses / plannedBudget).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val status = when {
+        isOverBudget -> BudgetStatus.OVER_BUDGET
+        utilization >= 80.0 -> BudgetStatus.APPROACHING_LIMIT
+        else -> BudgetStatus.ON_TRACK
+    }
+    val progressColor = when (status) {
+        BudgetStatus.ON_TRACK -> SuccessGreen
+        BudgetStatus.APPROACHING_LIMIT -> WarningAmber
+        BudgetStatus.OVER_BUDGET -> DangerRed
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                BudgetStatusBadge(status = status)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Planned Budget",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = formatCurrency(plannedBudget),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Recorded Expenses",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = formatCurrency(totalRecordedExpenses),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = if (isOverBudget) "Over By" else "Remaining",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = formatCurrency(remainingOrOver),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isOverBudget) DangerRed else SuccessGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = progressColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "${String.format(Locale.US, "%.1f", utilization)}% of planned budget used",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 fun SummaryMetricTile(
     label: String,
     value: String,
