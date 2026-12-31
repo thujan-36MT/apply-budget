@@ -460,7 +460,8 @@ fun MilestoneItemCard(
     milestone: ApplicationMilestone,
     applicationName: String,
     onToggleCompleted: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDelete: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -518,6 +519,16 @@ fun MilestoneItemCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = if (milestone.isCompleted) SuccessGreen else MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            if (onDelete != null) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete milestone",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

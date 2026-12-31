@@ -236,6 +236,15 @@ fun ApplyBudgetApp(
                     },
                     onDeleteExpense = { expenseId ->
                         viewModel.deleteExpense(appId, expenseId)
+                    },
+                    onToggleMilestoneCompleted = { milestoneId ->
+                        viewModel.toggleMilestoneCompleted(appId, milestoneId)
+                    },
+                    onAddMilestone = { title, dueDate ->
+                        viewModel.addMilestone(appId, title, dueDate)
+                    },
+                    onDeleteMilestone = { milestoneId ->
+                        viewModel.deleteMilestone(appId, milestoneId)
                     }
                 )
             }

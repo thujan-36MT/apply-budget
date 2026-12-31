@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,7 +31,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -37,9 +44,20 @@ import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
+import com.example.applybudget.ui.components.MilestoneItemCard
 import com.example.applybudget.ui.components.SummaryMetricTile
 import com.example.applybudget.ui.components.formatCurrency
+import com.example.applybudget.ui.theme.SuccessGreen
 
+private val commonProcessSteps = listOf(
+    "Submit Online Form",
+    "Gather Documents",
+    "Pay Application Fee",
+    "Verification Appointment",
+    "Track Delivery / Status"
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetDetailScreen(
     application: ApplicationBudget,
@@ -48,9 +66,19 @@ fun BudgetDetailScreen(
     onUpdateBudgetLimit: (Double) -> Boolean,
     onToggleExpensePaid: (String) -> Unit,
     onDeleteExpense: (String) -> Unit,
+    onToggleMilestoneCompleted: (String) -> Unit = {},
+    onAddMilestone: (title: String, dueDateLabel: String) -> Boolean = { _, _ -> false },
+    onDeleteMilestone: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showBudgetDialog by remember { mutableStateOf(false) }
+    var showMilestoneDialog by remember { mutableStateOf(false) }
+    val completedSteps = application.milestones.count { it.isCompleted }
+    val stepProgress = if (application.milestones.isNotEmpty()) {
+        (completedSteps.toFloat() / application.milestones.size.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -154,6 +182,55 @@ fun BudgetDetailScreen(
             }
         }
 
+        // Tasks & Milestones Section for key application steps
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tasks & Milestones ($completedSteps/${application.milestones.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(onClick = { showMilestoneDialog = true }) {
+                    Text(text = "+ Add Step")
+                }
+            }
+        }
+
+        if (application.milestones.isNotEmpty()) {
+            item {
+                LinearProgressIndicator(
+                    progress = { stepProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = SuccessGreen,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+            items(items = application.milestones, key = { it.id }) { milestone ->
+                MilestoneItemCard(
+                    milestone = milestone,
+                    applicationName = if (milestone.isCompleted) "Completed" else "Pending step",
+                    onToggleCompleted = { onToggleMilestoneCompleted(milestone.id) },
+                    onDelete = { onDeleteMilestone(milestone.id) }
+                )
+            }
+        } else {
+            item {
+                EmptyStateView(
+                    title = "No milestones added yet",
+                    subtitle = "Add key steps like form submission, fee payment, or document verification.",
+                    actionLabel = "Add First Step",
+                    onActionClick = { showMilestoneDialog = true }
+                )
+            }
+        }
+
         item {
             Text(
                 text = "Expenses (${application.expenses.size})",
@@ -218,6 +295,75 @@ fun BudgetDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showBudgetDialog = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    if (showMilestoneDialog) {
+        var stepTitle by remember { mutableStateOf("") }
+        var stepDueDate by remember { mutableStateOf("") }
+        var stepError by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { showMilestoneDialog = false },
+            title = { Text(text = "Add Application Step / Milestone") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Quick presets",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(commonProcessSteps) { preset ->
+                            FilterChip(
+                                selected = stepTitle == preset,
+                                onClick = {
+                                    stepTitle = preset
+                                    stepError = null
+                                },
+                                label = { Text(text = preset) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = stepTitle,
+                        onValueChange = {
+                            stepTitle = it
+                            stepError = null
+                        },
+                        label = { Text(text = "Step / Milestone Title") },
+                        placeholder = { Text(text = "e.g., Document Verification") },
+                        isError = stepError != null,
+                        supportingText = stepError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = stepDueDate,
+                        onValueChange = { stepDueDate = it },
+                        label = { Text(text = "Target Date (Optional)") },
+                        placeholder = { Text(text = "e.g., 18 Feb") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (stepTitle.isBlank()) {
+                            stepError = "Enter a step or milestone title."
+                        } else if (onAddMilestone(stepTitle, stepDueDate)) {
+                            showMilestoneDialog = false
+                        }
+                    }
+                ) {
+                    Text(text = "Add Step")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMilestoneDialog = false }) {
                     Text(text = "Cancel")
                 }
             }
