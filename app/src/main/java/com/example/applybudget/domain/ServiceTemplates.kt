@@ -17,6 +17,7 @@ data class MilestoneDraft(
 data class ServiceTemplate(
     val id: String,
     val name: String,
+    val department: String,
     val suggestedBudget: Double,
     val defaultExpenses: List<PlannedExpenseDraft>,
     val defaultMilestones: List<MilestoneDraft> = emptyList()
@@ -27,6 +28,7 @@ object ServiceTemplates {
         ServiceTemplate(
             id = "passport",
             name = "Passport Application",
+            department = "Ministry of External Affairs",
             suggestedBudget = 2500.0,
             defaultExpenses = listOf(
                 PlannedExpenseDraft("tpl-p1", "Online Application Fee", ExpenseCategory.APPLICATION_FEE, 1500.0),
@@ -42,6 +44,7 @@ object ServiceTemplates {
         ServiceTemplate(
             id = "driving-license",
             name = "Driving License",
+            department = "Regional Transport Office (RTO)",
             suggestedBudget = 1500.0,
             defaultExpenses = listOf(
                 PlannedExpenseDraft("tpl-d1", "Learner & Test Fee", ExpenseCategory.APPLICATION_FEE, 800.0),
@@ -56,6 +59,7 @@ object ServiceTemplates {
         ServiceTemplate(
             id = "visa",
             name = "Visa Application",
+            department = "Immigration & Consular Services",
             suggestedBudget = 8000.0,
             defaultExpenses = listOf(
                 PlannedExpenseDraft("tpl-v1", "Visa Processing Fee", ExpenseCategory.APPLICATION_FEE, 5500.0),
@@ -71,6 +75,7 @@ object ServiceTemplates {
         ServiceTemplate(
             id = "certificate",
             name = "Birth / Income Certificate",
+            department = "Revenue & Civil Registration Dept",
             suggestedBudget = 600.0,
             defaultExpenses = listOf(
                 PlannedExpenseDraft("tpl-c1", "Certificate Processing Fee", ExpenseCategory.APPLICATION_FEE, 200.0),
@@ -84,6 +89,7 @@ object ServiceTemplates {
         ServiceTemplate(
             id = "national-id",
             name = "ID / Voter / PAN Card",
+            department = "Civil Identity / Tax Department",
             suggestedBudget = 500.0,
             defaultExpenses = listOf(
                 PlannedExpenseDraft("tpl-n1", "Application / Reprint Fee", ExpenseCategory.APPLICATION_FEE, 150.0),

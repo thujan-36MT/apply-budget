@@ -26,10 +26,11 @@ import com.example.applybudget.ui.components.AlertBanner
 fun AddApplicationScreen(
     errorMessage: String?,
     onClearError: () -> Unit,
-    onSave: (serviceName: String, targetBudget: Double, deadlineLabel: String) -> Unit,
+    onSave: (serviceName: String, department: String, estimatedCost: Double, deadlineLabel: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var serviceName by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
     var targetBudgetText by remember { mutableStateOf("") }
     var deadlineLabel by remember { mutableStateOf("") }
 
@@ -40,7 +41,7 @@ fun AddApplicationScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Plan a new public service application by setting a target budget.",
+            text = "Plan a new public service application by entering the details below.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -55,7 +56,20 @@ fun AddApplicationScreen(
                 serviceName = it
                 onClearError()
             },
-            label = { Text(text = "Service Name (e.g., Passport, Visa)") },
+            label = { Text(text = "Application Name") },
+            placeholder = { Text(text = "e.g., Passport Renewal") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = department,
+            onValueChange = {
+                department = it
+                onClearError()
+            },
+            label = { Text(text = "Department or Service") },
+            placeholder = { Text(text = "e.g., Ministry of External Affairs") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -66,7 +80,8 @@ fun AddApplicationScreen(
                 targetBudgetText = it
                 onClearError()
             },
-            label = { Text(text = "Target Budget") },
+            label = { Text(text = "Estimated Cost") },
+            placeholder = { Text(text = "e.g., 2500") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth()
@@ -75,7 +90,8 @@ fun AddApplicationScreen(
         OutlinedTextField(
             value = deadlineLabel,
             onValueChange = { deadlineLabel = it },
-            label = { Text(text = "Deadline (Optional, e.g., Due 28 Feb)") },
+            label = { Text(text = "Application Deadline") },
+            placeholder = { Text(text = "e.g., Due 28 Feb") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -85,7 +101,7 @@ fun AddApplicationScreen(
         Button(
             onClick = {
                 val parsedBudget = targetBudgetText.toDoubleOrNull() ?: -1.0
-                onSave(serviceName, parsedBudget, deadlineLabel)
+                onSave(serviceName, department, parsedBudget, deadlineLabel)
             },
             modifier = Modifier.fillMaxWidth()
         ) {

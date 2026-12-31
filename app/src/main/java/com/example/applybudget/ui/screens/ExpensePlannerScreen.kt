@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -62,6 +63,7 @@ fun ExpensePlannerScreen(
     onClearError: () -> Unit,
     onCreatePlan: (
         serviceName: String,
+        department: String,
         targetBudget: Double,
         deadlineLabel: String,
         plannedExpenses: List<PlannedExpenseDraft>,
@@ -71,8 +73,13 @@ fun ExpensePlannerScreen(
 ) {
     var selectedTemplateId by remember { mutableStateOf<String?>(null) }
     var serviceName by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
     var targetBudgetText by remember { mutableStateOf("") }
     var deadlineLabel by remember { mutableStateOf("") }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var departmentError by remember { mutableStateOf<String?>(null) }
+    var costError by remember { mutableStateOf<String?>(null) }
 
     val plannedItems = remember { mutableStateListOf<PlannedExpenseDraft>() }
     val draftMilestones = remember { mutableStateListOf<MilestoneDraft>() }
@@ -124,7 +131,11 @@ fun ExpensePlannerScreen(
                         onClick = {
                             selectedTemplateId = template.id
                             serviceName = template.name
+                            department = template.department
                             targetBudgetText = template.suggestedBudget.toInt().toString()
+                            nameError = null
+                            departmentError = null
+                            costError = null
                             plannedItems.clear()
                             plannedItems.addAll(
                                 template.defaultExpenses.map {
@@ -144,8 +155,12 @@ fun ExpensePlannerScreen(
                         onClick = {
                             selectedTemplateId = "custom"
                             serviceName = ""
+                            department = ""
                             targetBudgetText = ""
                             deadlineLabel = ""
+                            nameError = null
+                            departmentError = null
+                            costError = null
                             plannedItems.clear()
                             draftMilestones.clear()
                             onClearError()
@@ -175,7 +190,7 @@ fun ExpensePlannerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Service Details",
+                        text = "Application Details",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -183,9 +198,27 @@ fun ExpensePlannerScreen(
                         value = serviceName,
                         onValueChange = {
                             serviceName = it
+                            nameError = null
                             onClearError()
                         },
-                        label = { Text(text = "Public Application / Service Name") },
+                        label = { Text(text = "Application Name") },
+                        placeholder = { Text(text = "e.g., Passport Renewal") },
+                        isError = nameError != null,
+                        supportingText = nameError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = department,
+                        onValueChange = {
+                            department = it
+                            departmentError = null
+                            onClearError()
+                        },
+                        label = { Text(text = "Department or Service") },
+                        placeholder = { Text(text = "e.g., Ministry of External Affairs / RTO") },
+                        isError = departmentError != null,
+                        supportingText = departmentError?.let { msg -> { Text(text = msg) } },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -197,9 +230,13 @@ fun ExpensePlannerScreen(
                             value = targetBudgetText,
                             onValueChange = {
                                 targetBudgetText = it
+                                costError = null
                                 onClearError()
                             },
-                            label = { Text(text = "Target Budget") },
+                            label = { Text(text = "Estimated Cost") },
+                            placeholder = { Text(text = "e.g., 2500") },
+                            isError = costError != null,
+                            supportingText = costError?.let { msg -> { Text(text = msg) } },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
@@ -207,7 +244,14 @@ fun ExpensePlannerScreen(
                         OutlinedTextField(
                             value = deadlineLabel,
                             onValueChange = { deadlineLabel = it },
-                            label = { Text(text = "Deadline (Opt.)") },
+                            label = { Text(text = "Application Deadline") },
+                            placeholder = { Text(text = "e.g., 28 Feb") },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.DateRange,
+                                    contentDescription = null
+                                )
+                            },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -426,14 +470,30 @@ fun ExpensePlannerScreen(
             Spacer(modifier = Modifier.height(4.dp))
             Button(
                 onClick = {
-                    val budgetValue = targetBudgetText.toDoubleOrNull() ?: -1.0
-                    onCreatePlan(
-                        serviceName,
-                        budgetValue,
-                        deadlineLabel,
-                        plannedItems.toList(),
-                        draftMilestones.toList()
-                    )
+                    val budgetValue = targetBudgetText.toDoubleOrNull()
+                    var valid = true
+                    if (serviceName.isBlank()) {
+                        nameError = "Enter an application name."
+                        valid = false
+                    }
+                    if (department.isBlank()) {
+                        departmentError = "Enter a department or service."
+                        valid = false
+                    }
+                    if (budgetValue == null || budgetValue <= 0.0) {
+                        costError = "Enter a positive cost."
+                        valid = false
+                    }
+                    if (valid && budgetValue != null) {
+                        onCreatePlan(
+                            serviceName,
+                            department,
+                            budgetValue,
+                            deadlineLabel,
+                            plannedItems.toList(),
+                            draftMilestones.toList()
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)

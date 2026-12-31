@@ -194,12 +194,11 @@ fun ApplicationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val subtitle = buildString {
-        append("${application.expenses.size} expense(s)")
-        if (application.deadlineLabel.isNotBlank()) {
-            append(" • ${application.deadlineLabel}")
-        }
-    }
+    val subtitle = buildList {
+        if (application.department.isNotBlank()) add(application.department)
+        add("${application.expenses.size} expense(s)")
+        if (application.deadlineLabel.isNotBlank()) add(application.deadlineLabel)
+    }.joinToString(" • ")
 
     BudgetProgressCard(
         title = application.serviceName,

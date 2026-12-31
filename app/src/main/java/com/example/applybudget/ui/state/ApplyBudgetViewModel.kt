@@ -54,10 +54,12 @@ class ApplyBudgetViewModel(
     fun addApplication(
         serviceName: String,
         targetBudget: Double,
+        department: String = "",
         deadlineLabel: String = ""
     ): String? = createPlannedApplication(
         serviceName = serviceName,
         targetBudget = targetBudget,
+        department = department,
         deadlineLabel = deadlineLabel,
         plannedExpenses = emptyList(),
         milestones = emptyList()
@@ -66,13 +68,14 @@ class ApplyBudgetViewModel(
     fun createPlannedApplication(
         serviceName: String,
         targetBudget: Double,
+        department: String = "",
         deadlineLabel: String = "",
         plannedExpenses: List<PlannedExpenseDraft> = emptyList(),
         milestones: List<MilestoneDraft> = emptyList()
     ): String? {
         val trimmedName = serviceName.trim()
         if (trimmedName.isEmpty()) {
-            setError("Service name cannot be empty.")
+            setError("Application name cannot be empty.")
             return null
         }
 
@@ -99,6 +102,7 @@ class ApplyBudgetViewModel(
             id = UUID.randomUUID().toString(),
             serviceName = trimmedName,
             targetBudget = targetBudget,
+            department = department.trim(),
             deadlineLabel = deadlineLabel.trim(),
             expenses = initialExpenses,
             milestones = initialMilestones
@@ -230,6 +234,7 @@ class ApplyBudgetViewModel(
                 id = "passport-renewal",
                 serviceName = "Passport Renewal",
                 targetBudget = 2500.0,
+                department = "Ministry of External Affairs",
                 deadlineLabel = "Due 20 Jan",
                 expenses = listOf(
                     ApplicationExpense(
@@ -282,6 +287,7 @@ class ApplyBudgetViewModel(
                 id = "driving-license",
                 serviceName = "Driving License",
                 targetBudget = 1500.0,
+                department = "Regional Transport Office (RTO)",
                 deadlineLabel = "Due 12 Feb",
                 expenses = listOf(
                     ApplicationExpense(

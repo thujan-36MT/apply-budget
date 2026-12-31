@@ -36,6 +36,7 @@ data class ApplicationBudget(
     val id: String,
     val serviceName: String,
     val targetBudget: Double,
+    val department: String = "",
     val deadlineLabel: String = "",
     val expenses: List<ApplicationExpense> = emptyList(),
     val milestones: List<ApplicationMilestone> = emptyList()

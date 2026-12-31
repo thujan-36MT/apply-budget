@@ -186,9 +186,10 @@ fun ApplyBudgetApp(
                 ExpensePlannerScreen(
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onCreatePlan = { name, budget, deadline, plannedExpenses, milestones ->
+                    onCreatePlan = { name, department, budget, deadline, plannedExpenses, milestones ->
                         val createdId = viewModel.createPlannedApplication(
                             serviceName = name,
+                            department = department,
                             targetBudget = budget,
                             deadlineLabel = deadline,
                             plannedExpenses = plannedExpenses,

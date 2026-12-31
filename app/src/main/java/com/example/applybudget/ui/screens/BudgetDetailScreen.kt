@@ -60,9 +60,13 @@ fun BudgetDetailScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            val detailSubtitle = listOf(application.department, application.deadlineLabel)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+                .ifBlank { null }
             BudgetProgressCard(
                 title = application.serviceName,
-                subtitle = application.deadlineLabel.ifBlank { null },
+                subtitle = detailSubtitle,
                 totalSpent = summary.totalSpent,
                 targetBudget = summary.targetBudget,
                 status = summary.status
