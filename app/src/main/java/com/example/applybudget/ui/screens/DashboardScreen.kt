@@ -42,6 +42,7 @@ fun DashboardScreen(
     onAddApplication: () -> Unit,
     onToggleExpensePaid: (applicationId: String, expenseId: String) -> Unit,
     onToggleMilestoneCompleted: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
+    onTaskClick: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
     onApplicationClick: (String) -> Unit = {},
     onQuickAddExpense: () -> Unit = {},
     onQuickAddTask: () -> Unit = {},
@@ -194,6 +195,9 @@ fun DashboardScreen(
                         applicationName = entry.application.serviceName,
                         onToggleCompleted = {
                             onToggleMilestoneCompleted(entry.application.id, entry.milestone.id)
+                        },
+                        onClick = {
+                            onTaskClick(entry.application.id, entry.milestone.id)
                         }
                     )
                     is TimelineEntry.DeadlineItem -> DeadlineItemCard(

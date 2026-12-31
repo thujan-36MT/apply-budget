@@ -57,6 +57,7 @@ fun BudgetDetailScreen(
     onToggleMilestoneCompleted: (String) -> Unit = {},
     onAddMilestone: () -> Unit = {},
     onDeleteMilestone: (String) -> Unit = {},
+    onTaskClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showBudgetDialog by remember { mutableStateOf(false) }
@@ -204,7 +205,8 @@ fun BudgetDetailScreen(
                     milestone = milestone,
                     applicationName = application.serviceName,
                     onToggleCompleted = { onToggleMilestoneCompleted(milestone.id) },
-                    onDelete = { onDeleteMilestone(milestone.id) }
+                    onDelete = { onDeleteMilestone(milestone.id) },
+                    onClick = { onTaskClick(milestone.id) }
                 )
             }
         } else {

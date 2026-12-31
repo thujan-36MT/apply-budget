@@ -35,6 +35,7 @@ import com.example.applybudget.ui.screens.CalendarScreen
 import com.example.applybudget.ui.screens.DashboardScreen
 import com.example.applybudget.ui.screens.ExpensePlannerScreen
 import com.example.applybudget.ui.screens.HomeScreen
+import com.example.applybudget.ui.screens.TaskDetailScreen
 import com.example.applybudget.ui.state.ApplyBudgetViewModel
 
 sealed class Screen(val route: String, val title: String) {
@@ -53,6 +54,10 @@ sealed class Screen(val route: String, val title: String) {
     data object QuickAddTask : Screen("add_task", "Create Task")
     data object AddTask : Screen("add_task/{applicationId}", "Create Task") {
         fun createRoute(applicationId: String) = "add_task/$applicationId"
+    }
+    data object TaskDetail : Screen("task_detail/{applicationId}/{milestoneId}", "Task Details") {
+        fun createRoute(applicationId: String, milestoneId: String) =
+            "task_detail/$applicationId/$milestoneId"
     }
 }
 
@@ -94,6 +99,7 @@ fun ApplyBudgetApp(
         Screen.QuickAddExpense.route -> Screen.QuickAddExpense.title
         Screen.QuickAddTask.route -> Screen.QuickAddTask.title
         Screen.AddTask.route -> Screen.AddTask.title
+        Screen.TaskDetail.route -> Screen.TaskDetail.title
         else -> Screen.Home.title
     }
 
@@ -178,6 +184,10 @@ fun ApplyBudgetApp(
                     onToggleMilestoneCompleted = { appId, milestoneId ->
                         viewModel.toggleMilestoneCompleted(appId, milestoneId)
                     },
+                    onTaskClick = { appId, milestoneId ->
+                        viewModel.clearError()
+                        navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
+                    },
                     onApplicationClick = { appId ->
                         navController.navigate(Screen.BudgetDetail.createRoute(appId))
                     },
@@ -201,6 +211,10 @@ fun ApplyBudgetApp(
                     },
                     onToggleMilestoneCompleted = { appId, milestoneId ->
                         viewModel.toggleMilestoneCompleted(appId, milestoneId)
+                    },
+                    onTaskClick = { appId, milestoneId ->
+                        viewModel.clearError()
+                        navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
                     },
                     onApplicationClick = { appId ->
                         navController.navigate(Screen.BudgetDetail.createRoute(appId))
@@ -283,6 +297,10 @@ fun ApplyBudgetApp(
                     },
                     onDeleteMilestone = { milestoneId ->
                         viewModel.deleteMilestone(appId, milestoneId)
+                    },
+                    onTaskClick = { milestoneId ->
+                        viewModel.clearError()
+                        navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
                     }
                 )
             }
@@ -382,6 +400,47 @@ fun ApplyBudgetApp(
                         if (saved) {
                             navController.popBackStack()
                         }
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.TaskDetail.route,
+                arguments = listOf(
+                    navArgument("applicationId") { type = NavType.StringType },
+                    navArgument("milestoneId") { type = NavType.StringType }
+                )
+            ) { entry ->
+                val appId = entry.arguments?.getString("applicationId") ?: return@composable
+                val milestoneId = entry.arguments?.getString("milestoneId") ?: return@composable
+                val application = uiState.applicationById(appId) ?: return@composable
+                val milestone = application.milestones.find { it.id == milestoneId } ?: return@composable
+
+                TaskDetailScreen(
+                    application = application,
+                    milestone = milestone,
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { title, dueDate, description, isCompleted ->
+                        val saved = viewModel.updateMilestone(
+                            applicationId = appId,
+                            milestoneId = milestoneId,
+                            title = title,
+                            dueDateLabel = dueDate,
+                            description = description,
+                            isCompleted = isCompleted
+                        )
+                        if (saved) {
+                            navController.popBackStack()
+                        }
+                        saved
+                    },
+                    onToggleCompleted = {
+                        viewModel.toggleMilestoneCompleted(appId, milestoneId)
+                    },
+                    onDelete = {
+                        viewModel.deleteMilestone(appId, milestoneId)
+                        navController.popBackStack()
                     }
                 )
             }

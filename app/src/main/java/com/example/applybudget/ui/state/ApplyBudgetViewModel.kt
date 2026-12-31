@@ -265,6 +265,40 @@ class ApplyBudgetViewModel(
         replaceApplication(updated, budgetManager.summarize(updated))
     }
 
+    fun updateMilestone(
+        applicationId: String,
+        milestoneId: String,
+        title: String,
+        dueDateLabel: String,
+        description: String,
+        isCompleted: Boolean
+    ): Boolean {
+        val trimmedTitle = title.trim()
+        if (trimmedTitle.isEmpty()) {
+            setError("Task title cannot be empty.")
+            return false
+        }
+        val current = _uiState.value.applicationById(applicationId) ?: run {
+            setError("Application not found.")
+            return false
+        }
+        val updatedMilestones = current.milestones.map { milestone ->
+            if (milestone.id == milestoneId) {
+                milestone.copy(
+                    title = trimmedTitle,
+                    dueDateLabel = dueDateLabel.trim().ifBlank { "TBD" },
+                    description = description.trim(),
+                    isCompleted = isCompleted
+                )
+            } else {
+                milestone
+            }
+        }
+        val updated = current.copy(milestones = updatedMilestones)
+        replaceApplication(updated, budgetManager.summarize(updated))
+        return true
+    }
+
     fun deleteExpense(applicationId: String, expenseId: String) {
         val current = _uiState.value.applicationById(applicationId) ?: return
         val updated = current.copy(expenses = current.expenses.filterNot { it.id == expenseId })

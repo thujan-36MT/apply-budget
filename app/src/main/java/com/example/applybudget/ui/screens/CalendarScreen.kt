@@ -60,6 +60,7 @@ fun CalendarScreen(
     onToggleMilestoneCompleted: (applicationId: String, milestoneId: String) -> Unit,
     onApplicationClick: (String) -> Unit,
     onQuickAddTask: () -> Unit,
+    onTaskClick: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val allEntries = remember(uiState.applications) {
@@ -394,6 +395,9 @@ fun CalendarScreen(
                         applicationName = entry.application.serviceName,
                         onToggleCompleted = {
                             onToggleMilestoneCompleted(entry.application.id, entry.milestone.id)
+                        },
+                        onClick = {
+                            onTaskClick(entry.application.id, entry.milestone.id)
                         }
                     )
                     is TimelineEntry.DeadlineItem -> DeadlineItemCard(
@@ -423,6 +427,9 @@ fun CalendarScreen(
                         applicationName = entry.application.serviceName,
                         onToggleCompleted = {
                             onToggleMilestoneCompleted(entry.application.id, entry.milestone.id)
+                        },
+                        onClick = {
+                            onTaskClick(entry.application.id, entry.milestone.id)
                         }
                     )
                     is TimelineEntry.DeadlineItem -> DeadlineItemCard(
