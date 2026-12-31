@@ -10,6 +10,7 @@ import com.example.applybudget.model.ApplicationExpense
 import com.example.applybudget.model.ApplicationMilestone
 import com.example.applybudget.model.BudgetResult
 import com.example.applybudget.model.BudgetSummary
+import com.example.applybudget.model.ChecklistItem
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.model.TimelineEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,7 +97,8 @@ class ApplyBudgetViewModel(
         department: String = "",
         deadlineLabel: String = "",
         plannedExpenses: List<PlannedExpenseDraft> = emptyList(),
-        milestones: List<MilestoneDraft> = emptyList()
+        milestones: List<MilestoneDraft> = emptyList(),
+        checklistLabels: List<String> = emptyList()
     ): String? {
         val trimmedName = serviceName.trim()
         if (trimmedName.isEmpty()) {
@@ -122,6 +124,16 @@ class ApplyBudgetViewModel(
                 isCompleted = false
             )
         }
+        val initialChecklist = checklistLabels
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { label ->
+                ChecklistItem(
+                    id = UUID.randomUUID().toString(),
+                    label = label,
+                    isChecked = false
+                )
+            }
 
         val appDraft = ApplicationBudget(
             id = UUID.randomUUID().toString(),
@@ -130,7 +142,8 @@ class ApplyBudgetViewModel(
             department = department.trim(),
             deadlineLabel = deadlineLabel.trim(),
             expenses = initialExpenses,
-            milestones = initialMilestones
+            milestones = initialMilestones,
+            checklist = initialChecklist
         )
 
         return when (val result = budgetManager.applyBudget(appDraft, targetBudget)) {
@@ -299,6 +312,65 @@ class ApplyBudgetViewModel(
         return true
     }
 
+    fun toggleChecklistItem(applicationId: String, itemId: String) {
+        val current = _uiState.value.applicationById(applicationId) ?: return
+        val updatedChecklist = current.checklist.map { item ->
+            if (item.id == itemId) item.copy(isChecked = !item.isChecked) else item
+        }
+        val updated = current.copy(checklist = updatedChecklist)
+        replaceApplication(updated, budgetManager.summarize(updated))
+    }
+
+    fun addChecklistItem(applicationId: String, label: String, notes: String = ""): Boolean {
+        val trimmedLabel = label.trim()
+        if (trimmedLabel.isEmpty()) {
+            setError("Checklist item cannot be empty.")
+            return false
+        }
+        val current = _uiState.value.applicationById(applicationId) ?: run {
+            setError("Application not found.")
+            return false
+        }
+        val newItem = ChecklistItem(
+            id = UUID.randomUUID().toString(),
+            label = trimmedLabel,
+            notes = notes.trim(),
+            isChecked = false
+        )
+        val updated = current.copy(checklist = current.checklist + newItem)
+        replaceApplication(updated, budgetManager.summarize(updated))
+        return true
+    }
+
+    fun updateChecklistItem(
+        applicationId: String,
+        itemId: String,
+        label: String,
+        notes: String
+    ): Boolean {
+        val trimmedLabel = label.trim()
+        if (trimmedLabel.isEmpty()) {
+            setError("Checklist item cannot be empty.")
+            return false
+        }
+        val current = _uiState.value.applicationById(applicationId) ?: run {
+            setError("Application not found.")
+            return false
+        }
+        val updatedChecklist = current.checklist.map { item ->
+            if (item.id == itemId) item.copy(label = trimmedLabel, notes = notes.trim()) else item
+        }
+        val updated = current.copy(checklist = updatedChecklist)
+        replaceApplication(updated, budgetManager.summarize(updated))
+        return true
+    }
+
+    fun deleteChecklistItem(applicationId: String, itemId: String) {
+        val current = _uiState.value.applicationById(applicationId) ?: return
+        val updated = current.copy(checklist = current.checklist.filterNot { it.id == itemId })
+        replaceApplication(updated, budgetManager.summarize(updated))
+    }
+
     fun deleteExpense(applicationId: String, expenseId: String) {
         val current = _uiState.value.applicationById(applicationId) ?: return
         val updated = current.copy(expenses = current.expenses.filterNot { it.id == expenseId })
@@ -385,6 +457,11 @@ class ApplyBudgetViewModel(
                         description = "Keep phone reachable for officer callback",
                         isCompleted = false
                     )
+                ),
+                checklist = listOf(
+                    ChecklistItem("chk-1", "Original Passport & Photocopy", "Front and back pages", true),
+                    ChecklistItem("chk-2", "Address Proof", "Latest utility bill or bank statement", true),
+                    ChecklistItem("chk-3", "Appointment Confirmation Slip", "Printed PDF from portal", false)
                 )
             ),
             ApplicationBudget(
@@ -437,6 +514,11 @@ class ApplyBudgetViewModel(
                         description = "Carry learner license & vehicle RC",
                         isCompleted = false
                     )
+                ),
+                checklist = listOf(
+                    ChecklistItem("chk-4", "Age & Address Proof Copies", "Self-attested", true),
+                    ChecklistItem("chk-5", "Signed Medical Form 1A", "Required before skill test", false),
+                    ChecklistItem("chk-6", "Vehicle RC & Insurance", "For test-day inspection", false)
                 )
             )
         )

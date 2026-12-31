@@ -34,6 +34,13 @@ data class ApplicationMilestone(
     val isCompleted: Boolean = false
 )
 
+data class ChecklistItem(
+    val id: String,
+    val label: String,
+    val notes: String = "",
+    val isChecked: Boolean = false
+)
+
 data class ApplicationBudget(
     val id: String,
     val serviceName: String,
@@ -41,7 +48,8 @@ data class ApplicationBudget(
     val department: String = "",
     val deadlineLabel: String = "",
     val expenses: List<ApplicationExpense> = emptyList(),
-    val milestones: List<ApplicationMilestone> = emptyList()
+    val milestones: List<ApplicationMilestone> = emptyList(),
+    val checklist: List<ChecklistItem> = emptyList()
 )
 
 data class CategorySummary(

@@ -20,7 +20,8 @@ data class ServiceTemplate(
     val department: String,
     val suggestedBudget: Double,
     val defaultExpenses: List<PlannedExpenseDraft>,
-    val defaultMilestones: List<MilestoneDraft> = emptyList()
+    val defaultMilestones: List<MilestoneDraft> = emptyList(),
+    val defaultChecklist: List<String> = emptyList()
 )
 
 object ServiceTemplates {
@@ -39,6 +40,12 @@ object ServiceTemplates {
             defaultMilestones = listOf(
                 MilestoneDraft("Submit online passport form", "Week 1"),
                 MilestoneDraft("Attend verification appointment", "Week 2")
+            ),
+            defaultChecklist = listOf(
+                "Valid photo ID (original + 2 copies)",
+                "Address proof (utility bill / bank statement)",
+                "Old passport (for renewal)",
+                "Printed application confirmation & receipt"
             )
         ),
         ServiceTemplate(
@@ -54,6 +61,12 @@ object ServiceTemplates {
             defaultMilestones = listOf(
                 MilestoneDraft("Complete learner test", "Week 1"),
                 MilestoneDraft("Driving skill test", "Week 3")
+            ),
+            defaultChecklist = listOf(
+                "Age & address proof copies",
+                "Passport-size photographs",
+                "Signed Medical Form 1A",
+                "Fee payment receipt"
             )
         ),
         ServiceTemplate(
@@ -70,6 +83,12 @@ object ServiceTemplates {
             defaultMilestones = listOf(
                 MilestoneDraft("Gather supporting documents", "Week 1"),
                 MilestoneDraft("Biometrics appointment", "Week 2")
+            ),
+            defaultChecklist = listOf(
+                "Passport valid for 6+ months",
+                "Visa-spec photographs",
+                "Bank statement / financial proof",
+                "Travel itinerary & confirmation"
             )
         ),
         ServiceTemplate(
@@ -84,6 +103,11 @@ object ServiceTemplates {
             ),
             defaultMilestones = listOf(
                 MilestoneDraft("Submit signed affidavit", "Week 1")
+            ),
+            defaultChecklist = listOf(
+                "Identity & family/residence proof",
+                "Supporting affidavit or stamp paper",
+                "2 photocopies of each document"
             )
         ),
         ServiceTemplate(
@@ -98,6 +122,11 @@ object ServiceTemplates {
             ),
             defaultMilestones = listOf(
                 MilestoneDraft("Verify application status", "Week 2")
+            ),
+            defaultChecklist = listOf(
+                "Identity & address proof copies",
+                "Passport-size photograph",
+                "Application acknowledgment number"
             )
         )
     )

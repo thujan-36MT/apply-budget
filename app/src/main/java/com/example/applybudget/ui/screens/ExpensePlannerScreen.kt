@@ -67,7 +67,8 @@ fun ExpensePlannerScreen(
         targetBudget: Double,
         deadlineLabel: String,
         plannedExpenses: List<PlannedExpenseDraft>,
-        milestones: List<MilestoneDraft>
+        milestones: List<MilestoneDraft>,
+        checklistLabels: List<String>
     ) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -83,6 +84,7 @@ fun ExpensePlannerScreen(
 
     val plannedItems = remember { mutableStateListOf<PlannedExpenseDraft>() }
     val draftMilestones = remember { mutableStateListOf<MilestoneDraft>() }
+    val draftChecklist = remember { mutableStateListOf<String>() }
 
     var newItemTitle by remember { mutableStateOf("") }
     var newItemCategory by remember { mutableStateOf(ExpenseCategory.APPLICATION_FEE) }
@@ -144,6 +146,8 @@ fun ExpensePlannerScreen(
                             )
                             draftMilestones.clear()
                             draftMilestones.addAll(template.defaultMilestones)
+                            draftChecklist.clear()
+                            draftChecklist.addAll(template.defaultChecklist)
                             onClearError()
                         },
                         label = { Text(text = template.name) }
@@ -163,6 +167,7 @@ fun ExpensePlannerScreen(
                             costError = null
                             plannedItems.clear()
                             draftMilestones.clear()
+                            draftChecklist.clear()
                             onClearError()
                         },
                         label = { Text(text = "Custom Service") }
@@ -491,7 +496,8 @@ fun ExpensePlannerScreen(
                             budgetValue,
                             deadlineLabel,
                             plannedItems.toList(),
-                            draftMilestones.toList()
+                            draftMilestones.toList(),
+                            draftChecklist.toList()
                         )
                     }
                 },

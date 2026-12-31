@@ -264,14 +264,15 @@ fun ApplyBudgetApp(
                 ExpensePlannerScreen(
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onCreatePlan = { name, department, budget, deadline, plannedExpenses, milestones ->
+                    onCreatePlan = { name, department, budget, deadline, plannedExpenses, milestones, checklist ->
                         val createdId = viewModel.createPlannedApplication(
                             serviceName = name,
                             department = department,
                             targetBudget = budget,
                             deadlineLabel = deadline,
                             plannedExpenses = plannedExpenses,
-                            milestones = milestones
+                            milestones = milestones,
+                            checklistLabels = checklist
                         )
                         if (createdId != null) {
                             navController.popBackStack()
@@ -318,6 +319,18 @@ fun ApplyBudgetApp(
                     onTaskClick = { milestoneId ->
                         viewModel.clearError()
                         navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
+                    },
+                    onToggleChecklistItem = { itemId ->
+                        viewModel.toggleChecklistItem(appId, itemId)
+                    },
+                    onAddChecklistItem = { label, notes ->
+                        viewModel.addChecklistItem(appId, label, notes)
+                    },
+                    onUpdateChecklistItem = { itemId, label, notes ->
+                        viewModel.updateChecklistItem(appId, itemId, label, notes)
+                    },
+                    onDeleteChecklistItem = { itemId ->
+                        viewModel.deleteChecklistItem(appId, itemId)
                     }
                 )
             }

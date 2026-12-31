@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.dp
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.BudgetStatus
 import com.example.applybudget.model.BudgetSummary
+import com.example.applybudget.model.ChecklistItem
 import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.ApplicationTaskProgressBar
 import com.example.applybudget.ui.components.BudgetSummaryCard
+import com.example.applybudget.ui.components.ChecklistItemCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.MilestoneItemCard
@@ -55,10 +57,17 @@ fun BudgetDetailScreen(
     onAddMilestone: () -> Unit = {},
     onDeleteMilestone: (String) -> Unit = {},
     onTaskClick: (String) -> Unit = {},
+    onToggleChecklistItem: (String) -> Unit = {},
+    onAddChecklistItem: (label: String, notes: String) -> Boolean = { _, _ -> false },
+    onUpdateChecklistItem: (itemId: String, label: String, notes: String) -> Boolean = { _, _, _ -> false },
+    onDeleteChecklistItem: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showBudgetDialog by remember { mutableStateOf(false) }
+    var showChecklistDialog by remember { mutableStateOf(false) }
+    var editingChecklistItem by remember { mutableStateOf<ChecklistItem?>(null) }
     val completedSteps = application.milestones.count { it.isCompleted }
+    val checkedDocs = application.checklist.count { it.isChecked }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -208,6 +217,62 @@ fun BudgetDetailScreen(
             }
         }
 
+        // Document & Prep Checklist Section (Editable)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Document Checklist ($checkedDocs/${application.checklist.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(
+                    onClick = {
+                        editingChecklistItem = null
+                        showChecklistDialog = true
+                    }
+                ) {
+                    Text(text = "+ Add Item")
+                }
+            }
+        }
+
+        if (application.checklist.isNotEmpty()) {
+            item {
+                ApplicationTaskProgressBar(
+                    completedTasks = checkedDocs,
+                    totalTasks = application.checklist.size,
+                    label = "Documents Ready"
+                )
+            }
+            items(items = application.checklist, key = { it.id }) { docItem ->
+                ChecklistItemCard(
+                    item = docItem,
+                    onToggleChecked = { onToggleChecklistItem(docItem.id) },
+                    onEdit = {
+                        editingChecklistItem = docItem
+                        showChecklistDialog = true
+                    },
+                    onDelete = { onDeleteChecklistItem(docItem.id) }
+                )
+            }
+        } else {
+            item {
+                EmptyStateView(
+                    title = "No checklist items yet",
+                    subtitle = "Add documents, copies, photos, or details you need to prepare.",
+                    actionLabel = "Add First Item",
+                    onActionClick = {
+                        editingChecklistItem = null
+                        showChecklistDialog = true
+                    }
+                )
+            }
+        }
+
         item {
             Text(
                 text = "Expenses (${application.expenses.size})",
@@ -272,6 +337,77 @@ fun BudgetDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showBudgetDialog = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    if (showChecklistDialog) {
+        val currentItem = editingChecklistItem
+        var labelInput by remember(currentItem?.id) { mutableStateOf(currentItem?.label.orEmpty()) }
+        var notesInput by remember(currentItem?.id) { mutableStateOf(currentItem?.notes.orEmpty()) }
+        var itemError by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = {
+                showChecklistDialog = false
+                editingChecklistItem = null
+            },
+            title = {
+                Text(text = if (currentItem == null) "Add Checklist Item" else "Edit Checklist Item")
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = labelInput,
+                        onValueChange = {
+                            labelInput = it
+                            itemError = null
+                        },
+                        label = { Text(text = "Document / Detail") },
+                        placeholder = { Text(text = "e.g., Valid Photo ID") },
+                        isError = itemError != null,
+                        supportingText = itemError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = notesInput,
+                        onValueChange = { notesInput = it },
+                        label = { Text(text = "Details / Note (Optional)") },
+                        placeholder = { Text(text = "e.g., Original + 2 photocopies") },
+                        minLines = 2
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (labelInput.isBlank()) {
+                            itemError = "Enter a document or detail name."
+                        } else {
+                            val ok = if (currentItem == null) {
+                                onAddChecklistItem(labelInput, notesInput)
+                            } else {
+                                onUpdateChecklistItem(currentItem.id, labelInput, notesInput)
+                            }
+                            if (ok) {
+                                showChecklistDialog = false
+                                editingChecklistItem = null
+                            }
+                        }
+                    }
+                ) {
+                    Text(text = if (currentItem == null) "Add Item" else "Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showChecklistDialog = false
+                        editingChecklistItem = null
+                    }
+                ) {
                     Text(text = "Cancel")
                 }
             }
