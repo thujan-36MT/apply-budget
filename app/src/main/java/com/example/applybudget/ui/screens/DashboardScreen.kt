@@ -41,6 +41,7 @@ fun DashboardScreen(
     onToggleExpensePaid: (applicationId: String, expenseId: String) -> Unit,
     onToggleMilestoneCompleted: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
     onQuickAddExpense: () -> Unit = {},
+    onQuickAddTask: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val taskProgress = if (uiState.totalTasksCount > 0) {
@@ -150,8 +151,15 @@ fun DashboardScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                TextButton(onClick = onViewAllApplications) {
-                    Text(text = "Applications")
+                Row {
+                    if (uiState.applications.isNotEmpty()) {
+                        TextButton(onClick = onQuickAddTask) {
+                            Text(text = "+ Task")
+                        }
+                    }
+                    TextButton(onClick = onViewAllApplications) {
+                        Text(text = "Applications")
+                    }
                 }
             }
         }

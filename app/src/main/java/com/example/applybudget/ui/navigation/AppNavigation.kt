@@ -27,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.applybudget.ui.components.AppTopBar
 import com.example.applybudget.ui.screens.AddExpenseScreen
+import com.example.applybudget.ui.screens.AddTaskScreen
 import com.example.applybudget.ui.screens.ApplicationsScreen
 import com.example.applybudget.ui.screens.BudgetDetailScreen
 import com.example.applybudget.ui.screens.DashboardScreen
@@ -46,6 +47,10 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(applicationId: String) = "add_expense/$applicationId"
     }
     data object QuickAddExpense : Screen("add_expense", "Add Expense Item")
+    data object QuickAddTask : Screen("add_task", "Create Task")
+    data object AddTask : Screen("add_task/{applicationId}", "Create Task") {
+        fun createRoute(applicationId: String) = "add_task/$applicationId"
+    }
 }
 
 private data class BottomNavItem(
@@ -81,6 +86,8 @@ fun ApplyBudgetApp(
         Screen.BudgetDetail.route -> Screen.BudgetDetail.title
         Screen.AddExpense.route -> Screen.AddExpense.title
         Screen.QuickAddExpense.route -> Screen.QuickAddExpense.title
+        Screen.QuickAddTask.route -> Screen.QuickAddTask.title
+        Screen.AddTask.route -> Screen.AddTask.title
         else -> Screen.Home.title
     }
 
@@ -154,6 +161,10 @@ fun ApplyBudgetApp(
                     onQuickAddExpense = {
                         viewModel.clearError()
                         navController.navigate(Screen.QuickAddExpense.route)
+                    },
+                    onQuickAddTask = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.QuickAddTask.route)
                     }
                 )
             }
@@ -175,6 +186,10 @@ fun ApplyBudgetApp(
                     onQuickAddExpense = {
                         viewModel.clearError()
                         navController.navigate(Screen.QuickAddExpense.route)
+                    },
+                    onQuickAddTask = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.QuickAddTask.route)
                     }
                 )
             }
@@ -240,8 +255,9 @@ fun ApplyBudgetApp(
                     onToggleMilestoneCompleted = { milestoneId ->
                         viewModel.toggleMilestoneCompleted(appId, milestoneId)
                     },
-                    onAddMilestone = { title, dueDate ->
-                        viewModel.addMilestone(appId, title, dueDate)
+                    onAddMilestone = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddTask.createRoute(appId))
                     },
                     onDeleteMilestone = { milestoneId ->
                         viewModel.deleteMilestone(appId, milestoneId)
@@ -294,6 +310,52 @@ fun ApplyBudgetApp(
                             dateLabel = dateLabel,
                             isPaid = isPaid,
                             notes = notes
+                        )
+                        if (saved) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+            composable(Screen.QuickAddTask.route) {
+                AddTaskScreen(
+                    applications = uiState.applications,
+                    initialApplicationId = null,
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { selectedAppId, title, dueDate, description, isCompleted ->
+                        val saved = viewModel.addMilestone(
+                            applicationId = selectedAppId,
+                            title = title,
+                            dueDateLabel = dueDate,
+                            description = description,
+                            isCompleted = isCompleted
+                        )
+                        if (saved) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.AddTask.route,
+                arguments = listOf(navArgument("applicationId") { type = NavType.StringType })
+            ) { entry ->
+                val appId = entry.arguments?.getString("applicationId") ?: return@composable
+
+                AddTaskScreen(
+                    applications = uiState.applications,
+                    initialApplicationId = appId,
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { selectedAppId, title, dueDate, description, isCompleted ->
+                        val saved = viewModel.addMilestone(
+                            applicationId = selectedAppId,
+                            title = title,
+                            dueDateLabel = dueDate,
+                            description = description,
+                            isCompleted = isCompleted
                         )
                         if (saved) {
                             navController.popBackStack()

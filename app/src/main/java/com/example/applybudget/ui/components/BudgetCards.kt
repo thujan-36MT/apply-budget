@@ -489,13 +489,23 @@ fun MilestoneItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val statusLabel = if (milestone.isCompleted) "Completed" else "Pending"
                 Text(
-                    text = applicationName,
+                    text = "$applicationName • $statusLabel",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (milestone.isCompleted) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (milestone.description.isNotBlank()) {
+                    Text(
+                        text = milestone.description,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

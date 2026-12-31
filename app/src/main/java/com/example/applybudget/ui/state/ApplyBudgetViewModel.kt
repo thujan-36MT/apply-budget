@@ -209,11 +209,13 @@ class ApplyBudgetViewModel(
     fun addMilestone(
         applicationId: String,
         title: String,
-        dueDateLabel: String = ""
+        dueDateLabel: String = "",
+        description: String = "",
+        isCompleted: Boolean = false
     ): Boolean {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) {
-            setError("Step or milestone title cannot be empty.")
+            setError("Task title cannot be empty.")
             return false
         }
         val current = _uiState.value.applicationById(applicationId) ?: run {
@@ -224,7 +226,8 @@ class ApplyBudgetViewModel(
             id = UUID.randomUUID().toString(),
             title = trimmedTitle,
             dueDateLabel = dueDateLabel.trim().ifBlank { "TBD" },
-            isCompleted = false
+            description = description.trim(),
+            isCompleted = isCompleted
         )
         val updated = current.copy(milestones = current.milestones + newMilestone)
         replaceApplication(updated, budgetManager.summarize(updated))
@@ -305,19 +308,22 @@ class ApplyBudgetViewModel(
                     ApplicationMilestone(
                         id = "ms-1",
                         title = "Submit Online Form",
-                        dueDateLabel = "10 Jan",
+                        dueDateLabel = "10 Jan 2027",
+                        description = "Uploaded photo & address proof on portal",
                         isCompleted = true
                     ),
                     ApplicationMilestone(
                         id = "ms-2",
                         title = "Document Verification Appointment",
-                        dueDateLabel = "15 Jan",
+                        dueDateLabel = "15 Jan 2027",
+                        description = "Bring original ID, birth cert & two copies",
                         isCompleted = false
                     ),
                     ApplicationMilestone(
                         id = "ms-3",
                         title = "Police Verification & Dispatch",
-                        dueDateLabel = "20 Jan",
+                        dueDateLabel = "20 Jan 2027",
+                        description = "Keep phone reachable for officer callback",
                         isCompleted = false
                     )
                 )
@@ -354,19 +360,22 @@ class ApplyBudgetViewModel(
                     ApplicationMilestone(
                         id = "ms-4",
                         title = "Book Learner Test Slot",
-                        dueDateLabel = "25 Jan",
+                        dueDateLabel = "25 Jan 2027",
+                        description = "Confirmed morning slot at RTO",
                         isCompleted = true
                     ),
                     ApplicationMilestone(
                         id = "ms-5",
                         title = "Complete Medical Certificate",
-                        dueDateLabel = "02 Feb",
+                        dueDateLabel = "02 Feb 2027",
+                        description = "Get Form 1A signed by registered doctor",
                         isCompleted = false
                     ),
                     ApplicationMilestone(
                         id = "ms-6",
                         title = "Driving Skill Test",
-                        dueDateLabel = "12 Feb",
+                        dueDateLabel = "12 Feb 2027",
+                        description = "Carry learner license & vehicle RC",
                         isCompleted = false
                     )
                 )

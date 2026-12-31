@@ -30,6 +30,7 @@ data class ApplicationMilestone(
     val id: String,
     val title: String,
     val dueDateLabel: String,
+    val description: String = "",
     val isCompleted: Boolean = false
 )
 
