@@ -45,6 +45,7 @@ sealed class Screen(val route: String, val title: String) {
     data object AddExpense : Screen("add_expense/{applicationId}", "Add Expense") {
         fun createRoute(applicationId: String) = "add_expense/$applicationId"
     }
+    data object QuickAddExpense : Screen("add_expense", "Add Expense Item")
 }
 
 private data class BottomNavItem(
@@ -79,6 +80,7 @@ fun ApplyBudgetApp(
         Screen.AddApplication.route -> Screen.AddApplication.title
         Screen.BudgetDetail.route -> Screen.BudgetDetail.title
         Screen.AddExpense.route -> Screen.AddExpense.title
+        Screen.QuickAddExpense.route -> Screen.QuickAddExpense.title
         else -> Screen.Home.title
     }
 
@@ -148,6 +150,10 @@ fun ApplyBudgetApp(
                     onAddApplication = {
                         viewModel.clearError()
                         navController.navigate(Screen.AddApplication.route)
+                    },
+                    onQuickAddExpense = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.QuickAddExpense.route)
                     }
                 )
             }
@@ -165,6 +171,10 @@ fun ApplyBudgetApp(
                     },
                     onToggleMilestoneCompleted = { appId, milestoneId ->
                         viewModel.toggleMilestoneCompleted(appId, milestoneId)
+                    },
+                    onQuickAddExpense = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.QuickAddExpense.route)
                     }
                 )
             }
@@ -230,20 +240,43 @@ fun ApplyBudgetApp(
                 )
             }
 
+            composable(Screen.QuickAddExpense.route) {
+                AddExpenseScreen(
+                    applications = uiState.applications,
+                    initialApplicationId = null,
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { selectedAppId, title, category, planned, actual, isPaid, notes ->
+                        val saved = viewModel.addExpense(
+                            applicationId = selectedAppId,
+                            title = title,
+                            category = category,
+                            plannedAmount = planned,
+                            actualAmount = actual,
+                            isPaid = isPaid,
+                            notes = notes
+                        )
+                        if (saved) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+
             composable(
                 route = Screen.AddExpense.route,
                 arguments = listOf(navArgument("applicationId") { type = NavType.StringType })
             ) { entry ->
                 val appId = entry.arguments?.getString("applicationId") ?: return@composable
-                val application = uiState.applicationById(appId) ?: return@composable
 
                 AddExpenseScreen(
-                    applicationName = application.serviceName,
+                    applications = uiState.applications,
+                    initialApplicationId = appId,
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onSave = { title, category, planned, actual, isPaid, notes ->
+                    onSave = { selectedAppId, title, category, planned, actual, isPaid, notes ->
                         val saved = viewModel.addExpense(
-                            applicationId = appId,
+                            applicationId = selectedAppId,
                             title = title,
                             category = category,
                             plannedAmount = planned,

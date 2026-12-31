@@ -52,6 +52,7 @@ fun HomeScreen(
     onOpenDashboard: () -> Unit,
     onOpenApplications: () -> Unit,
     onAddApplication: () -> Unit,
+    onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -199,6 +200,15 @@ fun HomeScreen(
             iconContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
             iconTint = MaterialTheme.colorScheme.secondary
         )
+
+        if (uiState.applications.isNotEmpty()) {
+            NavigationOptionCard(
+                title = "Add Expense Item",
+                description = "Log application fees, documents, travel, or other related costs.",
+                icon = Icons.Default.CheckCircle,
+                onClick = onQuickAddExpense
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
     }

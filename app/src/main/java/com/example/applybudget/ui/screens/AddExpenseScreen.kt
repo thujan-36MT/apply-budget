@@ -8,14 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,16 +32,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.ExpensePresets
+import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.CategoryChipRow
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpenseScreen(
-    applicationName: String,
+    applications: List<ApplicationBudget>,
+    initialApplicationId: String?,
     errorMessage: String?,
     onClearError: () -> Unit,
     onSave: (
+        applicationId: String,
         title: String,
         category: ExpenseCategory,
         plannedAmount: Double,
@@ -45,12 +56,21 @@ fun AddExpenseScreen(
     ) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var selectedApplicationId by remember(initialApplicationId, applications) {
+        mutableStateOf(initialApplicationId ?: applications.firstOrNull()?.id.orEmpty())
+    }
     var title by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(ExpenseCategory.APPLICATION_FEE) }
     var plannedText by remember { mutableStateOf("") }
     var actualText by remember { mutableStateOf("") }
     var isPaid by remember { mutableStateOf(false) }
     var notes by remember { mutableStateOf("") }
+
+    var titleError by remember { mutableStateOf<String?>(null) }
+    var amountError by remember { mutableStateOf<String?>(null) }
+
+    val selectedApp = applications.find { it.id == selectedApplicationId }
+    val showAppPicker = initialApplicationId == null && applications.size > 1
 
     Column(
         modifier = modifier
@@ -59,11 +79,58 @@ fun AddExpenseScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (selectedApp != null) {
+            Text(
+                text = "Adding expense item to ${selectedApp.serviceName}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (showAppPicker) {
+            Text(
+                text = "Select Application",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(applications, key = { it.id }) { app ->
+                    FilterChip(
+                        selected = app.id == selectedApplicationId,
+                        onClick = {
+                            selectedApplicationId = app.id
+                            onClearError()
+                        },
+                        label = { Text(text = app.serviceName) }
+                    )
+                }
+            }
+        }
+
+        // Quick Common Expense Presets
         Text(
-            text = "Adding expense to $applicationName",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = "Quick Expense Items",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium
         )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(ExpensePresets.all, key = { it.title }) { preset ->
+                FilterChip(
+                    selected = title == preset.title && selectedCategory == preset.category,
+                    onClick = {
+                        title = preset.title
+                        selectedCategory = preset.category
+                        if (plannedText.isBlank()) {
+                            plannedText = preset.suggestedAmount.toInt().toString()
+                        }
+                        titleError = null
+                        amountError = null
+                        onClearError()
+                    },
+                    label = { Text(text = preset.title) }
+                )
+            }
+        }
 
         if (errorMessage != null) {
             AlertBanner(message = errorMessage, isError = true)
@@ -73,15 +140,19 @@ fun AddExpenseScreen(
             value = title,
             onValueChange = {
                 title = it
+                titleError = null
                 onClearError()
             },
-            label = { Text(text = "Expense Title") },
+            label = { Text(text = "Expense Item Title") },
+            placeholder = { Text(text = "e.g., Application Fee, Photocopies, Travel") },
+            isError = titleError != null,
+            supportingText = titleError?.let { msg -> { Text(text = msg) } },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
-            text = "Category",
+            text = "Expense Category",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Medium
         )
@@ -98,9 +169,12 @@ fun AddExpenseScreen(
                 value = plannedText,
                 onValueChange = {
                     plannedText = it
+                    amountError = null
                     onClearError()
                 },
                 label = { Text(text = "Planned Amount") },
+                placeholder = { Text(text = "0.00") },
+                isError = amountError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f)
@@ -109,27 +183,55 @@ fun AddExpenseScreen(
                 value = actualText,
                 onValueChange = {
                     actualText = it
+                    amountError = null
                     onClearError()
                 },
-                label = { Text(text = "Actual Spent") },
+                label = { Text(text = "Actual Amount") },
+                placeholder = { Text(text = "0.00") },
+                isError = amountError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked = isPaid,
-                onCheckedChange = { isPaid = it }
+        if (amountError != null) {
+            Text(
+                text = amountError.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
             )
-            Text(text = "Mark as paid")
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = isPaid,
+                    onCheckedChange = { checked ->
+                        isPaid = checked
+                        if (checked && actualText.isBlank() && plannedText.isNotBlank()) {
+                            actualText = plannedText
+                        }
+                    }
+                )
+                Text(text = "Mark as paid")
+            }
+            if (plannedText.isNotBlank() && actualText != plannedText) {
+                TextButton(onClick = { actualText = plannedText }) {
+                    Text(text = "Match planned")
+                }
+            }
         }
 
         OutlinedTextField(
             value = notes,
             onValueChange = { notes = it },
             label = { Text(text = "Notes (Optional)") },
+            placeholder = { Text(text = "Receipt number, vendor, or details") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2
         )
@@ -138,13 +240,44 @@ fun AddExpenseScreen(
 
         Button(
             onClick = {
-                val planned = plannedText.toDoubleOrNull() ?: 0.0
-                val actual = actualText.toDoubleOrNull() ?: 0.0
-                onSave(title, selectedCategory, planned, actual, isPaid, notes)
+                val planned = if (plannedText.isBlank()) 0.0 else plannedText.toDoubleOrNull()
+                val actual = if (actualText.isBlank()) 0.0 else actualText.toDoubleOrNull()
+                var valid = true
+                if (title.isBlank()) {
+                    titleError = "Enter an expense item title."
+                    valid = false
+                }
+                if (planned == null || planned < 0.0 || actual == null || actual < 0.0) {
+                    amountError = "Enter valid non-negative amounts."
+                    valid = false
+                } else if (planned == 0.0 && actual == 0.0) {
+                    amountError = "Enter a planned or actual amount greater than 0."
+                    valid = false
+                }
+                if (selectedApplicationId.isBlank()) {
+                    valid = false
+                }
+                if (valid && planned != null && actual != null) {
+                    onSave(
+                        selectedApplicationId,
+                        title,
+                        selectedCategory,
+                        planned,
+                        actual,
+                        isPaid,
+                        notes
+                    )
+                }
             },
+            enabled = selectedApp != null,
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "Save Expense")
+            Text(
+                text = "Save Expense Item",
+                modifier = Modifier.padding(vertical = 4.dp),
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
