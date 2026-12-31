@@ -1,6 +1,8 @@
 package com.example.applybudget.ui.state
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.applybudget.data.BudgetStorage
 import com.example.applybudget.domain.BudgetManager
 import com.example.applybudget.domain.DateSortHelper
 import com.example.applybudget.domain.MilestoneDraft
@@ -71,7 +73,8 @@ data class ApplyBudgetUiState(
 }
 
 class ApplyBudgetViewModel(
-    private val budgetManager: BudgetManager = BudgetManager()
+    private val budgetManager: BudgetManager = BudgetManager(),
+    private val storage: BudgetStorage? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(createInitialState())
@@ -155,6 +158,7 @@ class ApplyBudgetViewModel(
                         errorMessage = null
                     )
                 }
+                persistCurrentState()
                 result.updatedBudget.id
             }
             is BudgetResult.Error -> {
@@ -389,6 +393,11 @@ class ApplyBudgetViewModel(
                 errorMessage = null
             )
         }
+        persistCurrentState()
+    }
+
+    private fun persistCurrentState() {
+        storage?.save(_uiState.value.applications)
     }
 
     private fun setError(message: String) {
@@ -396,6 +405,14 @@ class ApplyBudgetViewModel(
     }
 
     private fun createInitialState(): ApplyBudgetUiState {
+        val persisted = storage?.load()
+        if (persisted != null) {
+            return ApplyBudgetUiState(
+                applications = persisted,
+                summaries = persisted.associate { it.id to budgetManager.summarize(it) }
+            )
+        }
+
         val samples = listOf(
             ApplicationBudget(
                 id = "passport-renewal",
@@ -523,9 +540,20 @@ class ApplyBudgetViewModel(
             )
         )
 
+        storage?.save(samples)
         return ApplyBudgetUiState(
             applications = samples,
             summaries = samples.associate { it.id to budgetManager.summarize(it) }
         )
+    }
+
+    companion object {
+        fun factory(storage: BudgetStorage?): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return ApplyBudgetViewModel(storage = storage) as T
+                }
+            }
     }
 }

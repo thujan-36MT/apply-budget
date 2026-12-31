@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.applybudget.data.BudgetStorage
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -80,7 +81,10 @@ private val bottomNavItems = listOf(
 
 @Composable
 fun ApplyBudgetApp(
-    viewModel: ApplyBudgetViewModel = viewModel()
+    storage: BudgetStorage? = null,
+    viewModel: ApplyBudgetViewModel = viewModel(
+        factory = ApplyBudgetViewModel.factory(storage)
+    )
 ) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsState()
