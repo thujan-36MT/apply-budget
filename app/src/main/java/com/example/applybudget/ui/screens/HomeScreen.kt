@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +39,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.ApplicationGuidance
 import com.example.applybudget.ui.components.BudgetSummaryCard
+import com.example.applybudget.ui.components.GuidanceCard
 import com.example.applybudget.ui.components.NavigationOptionCard
 import com.example.applybudget.ui.state.ApplyBudgetUiState
 import com.example.applybudget.ui.theme.BrandPrimary
@@ -52,6 +55,7 @@ fun HomeScreen(
     onAddApplication: () -> Unit,
     onOpenCalendar: () -> Unit = {},
     onOpenExpenseHistory: () -> Unit = {},
+    onOpenGuidance: () -> Unit = {},
     onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -201,6 +205,30 @@ fun HomeScreen(
                 description = "Filter past expenses by date, application, or category.",
                 icon = Icons.AutoMirrored.Filled.List,
                 onClick = onOpenExpenseHistory
+            )
+        }
+
+        // Before You Apply Guidance Cards Preview
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Before You Apply",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            TextButton(onClick = onOpenGuidance) {
+                Text(text = "View All")
+            }
+        }
+
+        ApplicationGuidance.items.take(2).forEach { guide ->
+            GuidanceCard(
+                title = guide.title,
+                summary = guide.summary,
+                checklist = guide.checklist
             )
         }
 

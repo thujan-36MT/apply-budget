@@ -35,6 +35,7 @@ import com.example.applybudget.ui.screens.CalendarScreen
 import com.example.applybudget.ui.screens.DashboardScreen
 import com.example.applybudget.ui.screens.ExpenseHistoryScreen
 import com.example.applybudget.ui.screens.ExpensePlannerScreen
+import com.example.applybudget.ui.screens.GuidanceScreen
 import com.example.applybudget.ui.screens.HomeScreen
 import com.example.applybudget.ui.screens.TaskDetailScreen
 import com.example.applybudget.ui.state.ApplyBudgetViewModel
@@ -53,6 +54,7 @@ sealed class Screen(val route: String, val title: String) {
     }
     data object QuickAddExpense : Screen("add_expense", "Add Expense Item")
     data object ExpenseHistory : Screen("expense_history", "Expense History")
+    data object Guidance : Screen("guidance", "Before You Apply")
     data object QuickAddTask : Screen("add_task", "Create Task")
     data object AddTask : Screen("add_task/{applicationId}", "Create Task") {
         fun createRoute(applicationId: String) = "add_task/$applicationId"
@@ -100,6 +102,7 @@ fun ApplyBudgetApp(
         Screen.AddExpense.route -> Screen.AddExpense.title
         Screen.QuickAddExpense.route -> Screen.QuickAddExpense.title
         Screen.ExpenseHistory.route -> Screen.ExpenseHistory.title
+        Screen.Guidance.route -> Screen.Guidance.title
         Screen.QuickAddTask.route -> Screen.QuickAddTask.title
         Screen.AddTask.route -> Screen.AddTask.title
         Screen.TaskDetail.route -> Screen.TaskDetail.title
@@ -172,6 +175,9 @@ fun ApplyBudgetApp(
                     onOpenExpenseHistory = {
                         viewModel.clearError()
                         navController.navigate(Screen.ExpenseHistory.route)
+                    },
+                    onOpenGuidance = {
+                        navController.navigate(Screen.Guidance.route)
                     },
                     onOpenApplications = { navigateToTab(Screen.Applications.route) },
                     onAddApplication = {
@@ -312,6 +318,15 @@ fun ApplyBudgetApp(
                     onTaskClick = { milestoneId ->
                         viewModel.clearError()
                         navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
+                    }
+                )
+            }
+
+            composable(Screen.Guidance.route) {
+                GuidanceScreen(
+                    onStartPlanning = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddApplication.route)
                     }
                 )
             }
