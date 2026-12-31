@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Document / Civic Form Card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26 h28 l12,12 v44 a4,4 0 0,1 -4,4 h-36 a4,4 0 0,1 -4,-4 v-52 a4,4 0 0,1 4,-4 z" />
+    <!-- Folded Corner -->
+    <path
+        android:fillColor="#D9E8F2"
+        android:pathData="M62,26 l12,12 h-8 a4,4 0 0,1 -4,-4 z" />
+    <!-- Budget Checklist Lines -->
+    <path
+        android:fillColor="#1B4965"
+        android:pathData="M38,48 h32 v4 h-32 z" />
+    <path
+        android:fillColor="#1B4965"
+        android:pathData="M38,58 h22 v4 h-22 z" />
+    <!-- Checkmark Badge -->
+    <path
+        android:fillColor="#1E6B3B"
+        android:pathData="M62,62 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M56,62 l4,4 l8,-9" />
+</vector>
