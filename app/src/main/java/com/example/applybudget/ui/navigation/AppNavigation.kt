@@ -246,13 +246,14 @@ fun ApplyBudgetApp(
                     initialApplicationId = null,
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onSave = { selectedAppId, title, category, planned, actual, isPaid, notes ->
+                    onSave = { selectedAppId, title, category, estimated, actual, dateLabel, isPaid, notes ->
                         val saved = viewModel.addExpense(
                             applicationId = selectedAppId,
                             title = title,
                             category = category,
-                            plannedAmount = planned,
+                            plannedAmount = estimated,
                             actualAmount = actual,
+                            dateLabel = dateLabel,
                             isPaid = isPaid,
                             notes = notes
                         )
@@ -274,13 +275,14 @@ fun ApplyBudgetApp(
                     initialApplicationId = appId,
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onSave = { selectedAppId, title, category, planned, actual, isPaid, notes ->
+                    onSave = { selectedAppId, title, category, estimated, actual, dateLabel, isPaid, notes ->
                         val saved = viewModel.addExpense(
                             applicationId = selectedAppId,
                             title = title,
                             category = category,
-                            plannedAmount = planned,
+                            plannedAmount = estimated,
                             actualAmount = actual,
+                            dateLabel = dateLabel,
                             isPaid = isPaid,
                             notes = notes
                         )

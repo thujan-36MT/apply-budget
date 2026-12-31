@@ -150,6 +150,7 @@ class ApplyBudgetViewModel(
         category: ExpenseCategory,
         plannedAmount: Double,
         actualAmount: Double,
+        dateLabel: String = "",
         isPaid: Boolean,
         notes: String = ""
     ): Boolean {
@@ -164,6 +165,7 @@ class ApplyBudgetViewModel(
             category = category,
             plannedAmount = plannedAmount,
             actualAmount = actualAmount,
+            dateLabel = dateLabel.trim(),
             isPaid = isPaid,
             notes = notes.trim()
         )
@@ -243,7 +245,9 @@ class ApplyBudgetViewModel(
                         category = ExpenseCategory.APPLICATION_FEE,
                         plannedAmount = 1500.0,
                         actualAmount = 1500.0,
-                        isPaid = true
+                        dateLabel = "05 Jan 2027",
+                        isPaid = true,
+                        notes = "Paid via official portal"
                     ),
                     ApplicationExpense(
                         id = "exp-2",
@@ -251,7 +255,9 @@ class ApplyBudgetViewModel(
                         category = ExpenseCategory.DOCUMENTATION,
                         plannedAmount = 200.0,
                         actualAmount = 150.0,
-                        isPaid = true
+                        dateLabel = "08 Jan 2027",
+                        isPaid = true,
+                        notes = "ID & address proofs"
                     ),
                     ApplicationExpense(
                         id = "exp-3",
@@ -259,7 +265,9 @@ class ApplyBudgetViewModel(
                         category = ExpenseCategory.TRAVEL,
                         plannedAmount = 500.0,
                         actualAmount = 420.0,
-                        isPaid = true
+                        dateLabel = "12 Jan 2027",
+                        isPaid = true,
+                        notes = "Round-trip metro + auto"
                     )
                 ),
                 milestones = listOf(
@@ -296,7 +304,9 @@ class ApplyBudgetViewModel(
                         category = ExpenseCategory.APPLICATION_FEE,
                         plannedAmount = 800.0,
                         actualAmount = 800.0,
-                        isPaid = true
+                        dateLabel = "20 Jan 2027",
+                        isPaid = true,
+                        notes = "RTO receipt #4082"
                     ),
                     ApplicationExpense(
                         id = "exp-5",
@@ -304,7 +314,9 @@ class ApplyBudgetViewModel(
                         category = ExpenseCategory.NOTARY_LEGAL,
                         plannedAmount = 300.0,
                         actualAmount = 0.0,
-                        isPaid = false
+                        dateLabel = "02 Feb 2027",
+                        isPaid = false,
+                        notes = "Clinic visit pending"
                     )
                 ),
                 milestones = listOf(

@@ -14,14 +14,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +44,14 @@ import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.CategoryChipRow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val MAX_NOTE_LENGTH = 120
+
+private fun formatExpenseDate(epochMillis: Long): String =
+    SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(epochMillis))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,8 +64,9 @@ fun AddExpenseScreen(
         applicationId: String,
         title: String,
         category: ExpenseCategory,
-        plannedAmount: Double,
+        estimatedAmount: Double,
         actualAmount: Double,
+        dateLabel: String,
         isPaid: Boolean,
         notes: String
     ) -> Unit,
@@ -63,11 +79,14 @@ fun AddExpenseScreen(
     var selectedCategory by remember { mutableStateOf(ExpenseCategory.APPLICATION_FEE) }
     var plannedText by remember { mutableStateOf("") }
     var actualText by remember { mutableStateOf("") }
+    var dateLabel by remember { mutableStateOf(formatExpenseDate(System.currentTimeMillis())) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var isPaid by remember { mutableStateOf(false) }
     var notes by remember { mutableStateOf("") }
 
     var titleError by remember { mutableStateOf<String?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
+    var dateError by remember { mutableStateOf<String?>(null) }
 
     val selectedApp = applications.find { it.id == selectedApplicationId }
     val showAppPicker = initialApplicationId == null && applications.size > 1
@@ -172,7 +191,7 @@ fun AddExpenseScreen(
                     amountError = null
                     onClearError()
                 },
-                label = { Text(text = "Planned Amount") },
+                label = { Text(text = "Estimated Amount") },
                 placeholder = { Text(text = "0.00") },
                 isError = amountError != null,
                 singleLine = true,
@@ -203,6 +222,28 @@ fun AddExpenseScreen(
             )
         }
 
+        OutlinedTextField(
+            value = dateLabel,
+            onValueChange = {
+                dateLabel = it
+                dateError = null
+            },
+            label = { Text(text = "Expense Date") },
+            placeholder = { Text(text = "e.g., 31 Dec 2026") },
+            isError = dateError != null,
+            supportingText = dateError?.let { msg -> { Text(text = msg) } },
+            trailingIcon = {
+                IconButton(onClick = { showDatePicker = true }) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = "Pick expense date"
+                    )
+                }
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -222,16 +263,17 @@ fun AddExpenseScreen(
             }
             if (plannedText.isNotBlank() && actualText != plannedText) {
                 TextButton(onClick = { actualText = plannedText }) {
-                    Text(text = "Match planned")
+                    Text(text = "Match estimated")
                 }
             }
         }
 
         OutlinedTextField(
             value = notes,
-            onValueChange = { notes = it },
-            label = { Text(text = "Notes (Optional)") },
-            placeholder = { Text(text = "Receipt number, vendor, or details") },
+            onValueChange = { if (it.length <= MAX_NOTE_LENGTH) notes = it },
+            label = { Text(text = "Short Note (Optional)") },
+            placeholder = { Text(text = "Receipt #, vendor, or payment detail") },
+            supportingText = { Text(text = "${notes.length}/$MAX_NOTE_LENGTH") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2
         )
@@ -251,7 +293,11 @@ fun AddExpenseScreen(
                     amountError = "Enter valid non-negative amounts."
                     valid = false
                 } else if (planned == 0.0 && actual == 0.0) {
-                    amountError = "Enter a planned or actual amount greater than 0."
+                    amountError = "Enter an estimated or actual amount greater than 0."
+                    valid = false
+                }
+                if (dateLabel.isBlank()) {
+                    dateError = "Enter or pick an expense date."
                     valid = false
                 }
                 if (selectedApplicationId.isBlank()) {
@@ -264,6 +310,7 @@ fun AddExpenseScreen(
                         selectedCategory,
                         planned,
                         actual,
+                        dateLabel,
                         isPaid,
                         notes
                     )
@@ -278,6 +325,33 @@ fun AddExpenseScreen(
                 modifier = Modifier.padding(vertical = 4.dp),
                 fontWeight = FontWeight.SemiBold
             )
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            dateLabel = formatExpenseDate(millis)
+                            dateError = null
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text(text = "Select")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }

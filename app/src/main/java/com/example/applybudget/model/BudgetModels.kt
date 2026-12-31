@@ -21,6 +21,7 @@ data class ApplicationExpense(
     val category: ExpenseCategory,
     val plannedAmount: Double,
     val actualAmount: Double = 0.0,
+    val dateLabel: String = "",
     val isPaid: Boolean = false,
     val notes: String = ""
 )

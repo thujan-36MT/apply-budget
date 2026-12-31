@@ -245,12 +245,11 @@ fun ExpenseItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val meta = buildString {
-                    if (!applicationName.isNullOrBlank()) {
-                        append("$applicationName • ")
-                    }
-                    append(expense.category.label)
-                }
+                val meta = buildList {
+                    if (!applicationName.isNullOrBlank()) add(applicationName)
+                    add(expense.category.label)
+                    if (expense.dateLabel.isNotBlank()) add(expense.dateLabel)
+                }.joinToString(" • ")
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodySmall,
@@ -258,6 +257,15 @@ fun ExpenseItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (expense.notes.isNotBlank()) {
+                    Text(
+                        text = expense.notes,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -268,6 +276,13 @@ fun ExpenseItemCard(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (expense.plannedAmount > 0.0 && expense.actualAmount > 0.0 && expense.actualAmount != expense.plannedAmount) {
+                    Text(
+                        text = "Est: ${formatCurrency(expense.plannedAmount)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (expense.actualAmount > expense.plannedAmount) DangerRed else SuccessGreen
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (expense.isPaid) {
                         Icon(
