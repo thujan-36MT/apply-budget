@@ -25,12 +25,20 @@ data class ApplicationExpense(
     val notes: String = ""
 )
 
+data class ApplicationMilestone(
+    val id: String,
+    val title: String,
+    val dueDateLabel: String,
+    val isCompleted: Boolean = false
+)
+
 data class ApplicationBudget(
     val id: String,
     val serviceName: String,
     val targetBudget: Double,
     val deadlineLabel: String = "",
-    val expenses: List<ApplicationExpense> = emptyList()
+    val expenses: List<ApplicationExpense> = emptyList(),
+    val milestones: List<ApplicationMilestone> = emptyList()
 )
 
 data class CategorySummary(

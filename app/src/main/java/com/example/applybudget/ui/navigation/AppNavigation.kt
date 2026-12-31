@@ -162,6 +162,9 @@ fun ApplyBudgetApp(
                     },
                     onToggleExpensePaid = { appId, expenseId ->
                         viewModel.toggleExpensePaid(appId, expenseId)
+                    },
+                    onToggleMilestoneCompleted = { appId, milestoneId ->
+                        viewModel.toggleMilestoneCompleted(appId, milestoneId)
                     }
                 )
             }

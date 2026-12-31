@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.example.applybudget.domain.BudgetManager
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ApplicationExpense
+import com.example.applybudget.model.ApplicationMilestone
 import com.example.applybudget.model.BudgetResult
 import com.example.applybudget.model.BudgetSummary
 import com.example.applybudget.model.ExpenseCategory
@@ -22,6 +23,16 @@ data class ApplyBudgetUiState(
     val totalPlanned: Double get() = summaries.values.sumOf { it.totalPlanned }
     val totalSpent: Double get() = summaries.values.sumOf { it.totalSpent }
     val totalRemaining: Double get() = (totalBudget - totalSpent).coerceAtLeast(0.0)
+    val totalExpensesCount: Int get() = applications.sumOf { it.expenses.size }
+    val completedExpensesCount: Int get() = applications.sumOf { app -> app.expenses.count { it.isPaid } }
+    val totalMilestonesCount: Int get() = applications.sumOf { it.milestones.size }
+    val completedMilestonesCount: Int get() = applications.sumOf { app -> app.milestones.count { it.isCompleted } }
+    val totalTasksCount: Int get() = totalExpensesCount + totalMilestonesCount
+    val completedTasksCount: Int get() = completedExpensesCount + completedMilestonesCount
+    val upcomingMilestones: List<Pair<ApplicationBudget, ApplicationMilestone>>
+        get() = applications.flatMap { app ->
+            app.milestones.filterNot { it.isCompleted }.map { app to it }
+        }
     val recentExpenses: List<Pair<ApplicationBudget, ApplicationExpense>>
         get() = applications.flatMap { app -> app.expenses.map { app to it } }.take(6)
 
@@ -143,6 +154,15 @@ class ApplyBudgetViewModel(
         replaceApplication(updated, budgetManager.summarize(updated))
     }
 
+    fun toggleMilestoneCompleted(applicationId: String, milestoneId: String) {
+        val current = _uiState.value.applicationById(applicationId) ?: return
+        val updatedMilestones = current.milestones.map { milestone ->
+            if (milestone.id == milestoneId) milestone.copy(isCompleted = !milestone.isCompleted) else milestone
+        }
+        val updated = current.copy(milestones = updatedMilestones)
+        replaceApplication(updated, budgetManager.summarize(updated))
+    }
+
     fun deleteExpense(applicationId: String, expenseId: String) {
         val current = _uiState.value.applicationById(applicationId) ?: return
         val updated = current.copy(expenses = current.expenses.filterNot { it.id == expenseId })
@@ -199,6 +219,26 @@ class ApplyBudgetViewModel(
                         actualAmount = 420.0,
                         isPaid = true
                     )
+                ),
+                milestones = listOf(
+                    ApplicationMilestone(
+                        id = "ms-1",
+                        title = "Submit Online Form",
+                        dueDateLabel = "10 Jan",
+                        isCompleted = true
+                    ),
+                    ApplicationMilestone(
+                        id = "ms-2",
+                        title = "Document Verification Appointment",
+                        dueDateLabel = "15 Jan",
+                        isCompleted = false
+                    ),
+                    ApplicationMilestone(
+                        id = "ms-3",
+                        title = "Police Verification & Dispatch",
+                        dueDateLabel = "20 Jan",
+                        isCompleted = false
+                    )
                 )
             ),
             ApplicationBudget(
@@ -222,6 +262,26 @@ class ApplyBudgetViewModel(
                         plannedAmount = 300.0,
                         actualAmount = 0.0,
                         isPaid = false
+                    )
+                ),
+                milestones = listOf(
+                    ApplicationMilestone(
+                        id = "ms-4",
+                        title = "Book Learner Test Slot",
+                        dueDateLabel = "25 Jan",
+                        isCompleted = true
+                    ),
+                    ApplicationMilestone(
+                        id = "ms-5",
+                        title = "Complete Medical Certificate",
+                        dueDateLabel = "02 Feb",
+                        isCompleted = false
+                    ),
+                    ApplicationMilestone(
+                        id = "ms-6",
+                        title = "Driving Skill Test",
+                        dueDateLabel = "12 Feb",
+                        isCompleted = false
                     )
                 )
             )
