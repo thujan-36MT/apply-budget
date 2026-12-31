@@ -2,6 +2,7 @@ package com.example.applybudget.ui.state
 
 import androidx.lifecycle.ViewModel
 import com.example.applybudget.domain.BudgetManager
+import com.example.applybudget.domain.DateSortHelper
 import com.example.applybudget.domain.MilestoneDraft
 import com.example.applybudget.domain.PlannedExpenseDraft
 import com.example.applybudget.model.ApplicationBudget
@@ -10,6 +11,7 @@ import com.example.applybudget.model.ApplicationMilestone
 import com.example.applybudget.model.BudgetResult
 import com.example.applybudget.model.BudgetSummary
 import com.example.applybudget.model.ExpenseCategory
+import com.example.applybudget.model.TimelineEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +36,30 @@ data class ApplyBudgetUiState(
     val upcomingMilestones: List<Pair<ApplicationBudget, ApplicationMilestone>>
         get() = applications.flatMap { app ->
             app.milestones.filterNot { it.isCompleted }.map { app to it }
-        }
+        }.sortedBy { (_, milestone) -> DateSortHelper.parseSortKey(milestone.dueDateLabel) }
+    val upcomingTimeline: List<TimelineEntry>
+        get() = buildList {
+            applications.forEach { app ->
+                app.milestones.filterNot { it.isCompleted }.forEach { milestone ->
+                    add(
+                        TimelineEntry.TaskItem(
+                            application = app,
+                            milestone = milestone,
+                            sortOrder = DateSortHelper.parseSortKey(milestone.dueDateLabel)
+                        )
+                    )
+                }
+                if (app.deadlineLabel.isNotBlank()) {
+                    add(
+                        TimelineEntry.DeadlineItem(
+                            application = app,
+                            deadlineLabel = app.deadlineLabel,
+                            sortOrder = DateSortHelper.parseSortKey(app.deadlineLabel)
+                        )
+                    )
+                }
+            }
+        }.sortedBy { it.sortOrder }
     val recentExpenses: List<Pair<ApplicationBudget, ApplicationExpense>>
         get() = applications.flatMap { app -> app.expenses.map { app to it } }.take(6)
 

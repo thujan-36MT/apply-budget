@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.model.TimelineEntry
 import com.example.applybudget.ui.components.BudgetSummaryCard
+import com.example.applybudget.ui.components.DeadlineItemCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.MilestoneItemCard
@@ -40,6 +42,7 @@ fun DashboardScreen(
     onAddApplication: () -> Unit,
     onToggleExpensePaid: (applicationId: String, expenseId: String) -> Unit,
     onToggleMilestoneCompleted: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
+    onApplicationClick: (String) -> Unit = {},
     onQuickAddExpense: () -> Unit = {},
     onQuickAddTask: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -83,8 +86,8 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f)
                 )
                 SummaryMetricTile(
-                    label = "Milestones",
-                    value = uiState.upcomingMilestones.size.toString(),
+                    label = "Upcoming",
+                    value = uiState.upcomingTimeline.size.toString(),
                     valueColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)
                 )
@@ -138,7 +141,7 @@ fun DashboardScreen(
             }
         }
 
-        // Upcoming Milestones Section
+        // Upcoming Tasks & Deadlines Section (Chronological Order)
         item {
             Spacer(modifier = Modifier.height(2.dp))
             Row(
@@ -147,7 +150,7 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Upcoming Milestones",
+                    text = "Upcoming Tasks & Deadlines",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -164,7 +167,7 @@ fun DashboardScreen(
             }
         }
 
-        if (uiState.upcomingMilestones.isEmpty()) {
+        if (uiState.upcomingTimeline.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -172,7 +175,7 @@ fun DashboardScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
-                        text = "All milestones completed! Great job staying on track.",
+                        text = "All tasks and deadlines cleared! Great job staying on track.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = SuccessGreen,
                         fontWeight = FontWeight.Medium,
@@ -182,14 +185,24 @@ fun DashboardScreen(
             }
         } else {
             items(
-                items = uiState.upcomingMilestones,
-                key = { (app, milestone) -> "${app.id}-${milestone.id}" }
-            ) { (app, milestone) ->
-                MilestoneItemCard(
-                    milestone = milestone,
-                    applicationName = app.serviceName,
-                    onToggleCompleted = { onToggleMilestoneCompleted(app.id, milestone.id) }
-                )
+                items = uiState.upcomingTimeline,
+                key = { it.key }
+            ) { entry ->
+                when (entry) {
+                    is TimelineEntry.TaskItem -> MilestoneItemCard(
+                        milestone = entry.milestone,
+                        applicationName = entry.application.serviceName,
+                        onToggleCompleted = {
+                            onToggleMilestoneCompleted(entry.application.id, entry.milestone.id)
+                        }
+                    )
+                    is TimelineEntry.DeadlineItem -> DeadlineItemCard(
+                        applicationName = entry.application.serviceName,
+                        department = entry.application.department,
+                        deadlineLabel = entry.deadlineLabel,
+                        onClick = { onApplicationClick(entry.application.id) }
+                    )
+                }
             }
         }
 

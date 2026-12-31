@@ -69,3 +69,24 @@ sealed interface BudgetResult {
 
     data class Error(val message: String) : BudgetResult
 }
+
+sealed interface TimelineEntry {
+    val key: String
+    val sortOrder: Long
+
+    data class TaskItem(
+        val application: ApplicationBudget,
+        val milestone: ApplicationMilestone,
+        override val sortOrder: Long
+    ) : TimelineEntry {
+        override val key: String get() = "task-${application.id}-${milestone.id}"
+    }
+
+    data class DeadlineItem(
+        val application: ApplicationBudget,
+        val deadlineLabel: String,
+        override val sortOrder: Long
+    ) : TimelineEntry {
+        override val key: String get() = "deadline-${application.id}"
+    }
+}

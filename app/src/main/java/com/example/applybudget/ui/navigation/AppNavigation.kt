@@ -183,6 +183,9 @@ fun ApplyBudgetApp(
                     onToggleMilestoneCompleted = { appId, milestoneId ->
                         viewModel.toggleMilestoneCompleted(appId, milestoneId)
                     },
+                    onApplicationClick = { appId ->
+                        navController.navigate(Screen.BudgetDetail.createRoute(appId))
+                    },
                     onQuickAddExpense = {
                         viewModel.clearError()
                         navController.navigate(Screen.QuickAddExpense.route)
