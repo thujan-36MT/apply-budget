@@ -2,6 +2,8 @@ package com.example.applybudget.ui.state
 
 import androidx.lifecycle.ViewModel
 import com.example.applybudget.domain.BudgetManager
+import com.example.applybudget.domain.MilestoneDraft
+import com.example.applybudget.domain.PlannedExpenseDraft
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ApplicationExpense
 import com.example.applybudget.model.ApplicationMilestone
@@ -53,6 +55,20 @@ class ApplyBudgetViewModel(
         serviceName: String,
         targetBudget: Double,
         deadlineLabel: String = ""
+    ): String? = createPlannedApplication(
+        serviceName = serviceName,
+        targetBudget = targetBudget,
+        deadlineLabel = deadlineLabel,
+        plannedExpenses = emptyList(),
+        milestones = emptyList()
+    )
+
+    fun createPlannedApplication(
+        serviceName: String,
+        targetBudget: Double,
+        deadlineLabel: String = "",
+        plannedExpenses: List<PlannedExpenseDraft> = emptyList(),
+        milestones: List<MilestoneDraft> = emptyList()
     ): String? {
         val trimmedName = serviceName.trim()
         if (trimmedName.isEmpty()) {
@@ -60,14 +76,35 @@ class ApplyBudgetViewModel(
             return null
         }
 
-        val draft = ApplicationBudget(
+        val initialExpenses = plannedExpenses.map { draft ->
+            ApplicationExpense(
+                id = UUID.randomUUID().toString(),
+                title = draft.title.trim(),
+                category = draft.category,
+                plannedAmount = draft.plannedAmount,
+                actualAmount = 0.0,
+                isPaid = false
+            )
+        }
+        val initialMilestones = milestones.map { draft ->
+            ApplicationMilestone(
+                id = UUID.randomUUID().toString(),
+                title = draft.title.trim(),
+                dueDateLabel = draft.dueDateLabel.trim(),
+                isCompleted = false
+            )
+        }
+
+        val appDraft = ApplicationBudget(
             id = UUID.randomUUID().toString(),
             serviceName = trimmedName,
             targetBudget = targetBudget,
-            deadlineLabel = deadlineLabel.trim()
+            deadlineLabel = deadlineLabel.trim(),
+            expenses = initialExpenses,
+            milestones = initialMilestones
         )
 
-        return when (val result = budgetManager.applyBudget(draft, targetBudget)) {
+        return when (val result = budgetManager.applyBudget(appDraft, targetBudget)) {
             is BudgetResult.Success -> {
                 _uiState.update { state ->
                     state.copy(

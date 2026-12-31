@@ -26,11 +26,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.applybudget.ui.components.AppTopBar
-import com.example.applybudget.ui.screens.AddApplicationScreen
 import com.example.applybudget.ui.screens.AddExpenseScreen
 import com.example.applybudget.ui.screens.ApplicationsScreen
 import com.example.applybudget.ui.screens.BudgetDetailScreen
 import com.example.applybudget.ui.screens.DashboardScreen
+import com.example.applybudget.ui.screens.ExpensePlannerScreen
 import com.example.applybudget.ui.screens.HomeScreen
 import com.example.applybudget.ui.state.ApplyBudgetViewModel
 
@@ -38,7 +38,7 @@ sealed class Screen(val route: String, val title: String) {
     data object Home : Screen("home", "Apply Budget")
     data object Dashboard : Screen("dashboard", "Budget Overview")
     data object Applications : Screen("applications", "Applications")
-    data object AddApplication : Screen("add_application", "New Application")
+    data object AddApplication : Screen("expense_planner", "Expense Planner")
     data object BudgetDetail : Screen("budget_detail/{applicationId}", "Budget Details") {
         fun createRoute(applicationId: String) = "budget_detail/$applicationId"
     }
@@ -183,11 +183,17 @@ fun ApplyBudgetApp(
             }
 
             composable(Screen.AddApplication.route) {
-                AddApplicationScreen(
+                ExpensePlannerScreen(
                     errorMessage = uiState.errorMessage,
                     onClearError = viewModel::clearError,
-                    onSave = { name, budget, deadline ->
-                        val createdId = viewModel.addApplication(name, budget, deadline)
+                    onCreatePlan = { name, budget, deadline, plannedExpenses, milestones ->
+                        val createdId = viewModel.createPlannedApplication(
+                            serviceName = name,
+                            targetBudget = budget,
+                            deadlineLabel = deadline,
+                            plannedExpenses = plannedExpenses,
+                            milestones = milestones
+                        )
                         if (createdId != null) {
                             navController.popBackStack()
                             navController.navigate(Screen.BudgetDetail.createRoute(createdId))
