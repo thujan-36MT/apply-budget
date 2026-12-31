@@ -54,4 +54,19 @@ object DateSortHelper {
 
         return Long.MAX_VALUE
     }
+
+    /**
+     * Extracts (year, zeroBasedMonth, dayOfMonth) for calendar placement,
+     * or returns null for "TBD" / unparseable labels.
+     */
+    fun parseYearMonthDay(rawLabel: String): Triple<Int, Int, Int>? {
+        val sortKey = parseSortKey(rawLabel)
+        if (sortKey == Long.MAX_VALUE) return null
+        val cal = Calendar.getInstance().apply { timeInMillis = sortKey }
+        return Triple(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH),
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+    }
 }

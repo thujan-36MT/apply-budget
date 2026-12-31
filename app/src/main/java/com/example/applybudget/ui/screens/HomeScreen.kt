@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -49,6 +50,7 @@ fun HomeScreen(
     onOpenDashboard: () -> Unit,
     onOpenApplications: () -> Unit,
     onAddApplication: () -> Unit,
+    onOpenCalendar: () -> Unit = {},
     onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -168,6 +170,13 @@ fun HomeScreen(
             description = "View and manage budgets for passports, licenses, and permits.",
             icon = Icons.AutoMirrored.Filled.List,
             onClick = onOpenApplications
+        )
+
+        NavigationOptionCard(
+            title = "Calendar View",
+            description = "Review dated tasks, milestones, and deadlines by month.",
+            icon = Icons.Default.DateRange,
+            onClick = onOpenCalendar
         )
 
         NavigationOptionCard(

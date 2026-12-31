@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import com.example.applybudget.ui.screens.AddExpenseScreen
 import com.example.applybudget.ui.screens.AddTaskScreen
 import com.example.applybudget.ui.screens.ApplicationsScreen
 import com.example.applybudget.ui.screens.BudgetDetailScreen
+import com.example.applybudget.ui.screens.CalendarScreen
 import com.example.applybudget.ui.screens.DashboardScreen
 import com.example.applybudget.ui.screens.ExpensePlannerScreen
 import com.example.applybudget.ui.screens.HomeScreen
@@ -38,6 +40,7 @@ import com.example.applybudget.ui.state.ApplyBudgetViewModel
 sealed class Screen(val route: String, val title: String) {
     data object Home : Screen("home", "Apply Budget")
     data object Dashboard : Screen("dashboard", "Budget Overview")
+    data object Calendar : Screen("calendar", "Calendar")
     data object Applications : Screen("applications", "Applications")
     data object AddApplication : Screen("expense_planner", "Expense Planner")
     data object BudgetDetail : Screen("budget_detail/{applicationId}", "Budget Details") {
@@ -62,6 +65,7 @@ private data class BottomNavItem(
 private val bottomNavItems = listOf(
     BottomNavItem(Screen.Home, "Home", Icons.Default.Home),
     BottomNavItem(Screen.Dashboard, "Overview", Icons.Default.AccountBox),
+    BottomNavItem(Screen.Calendar, "Calendar", Icons.Default.DateRange),
     BottomNavItem(Screen.Applications, "Applications", Icons.AutoMirrored.Filled.List)
 )
 
@@ -76,11 +80,13 @@ fun ApplyBudgetApp(
 
     val showBottomBar = currentRoute == Screen.Home.route ||
         currentRoute == Screen.Dashboard.route ||
+        currentRoute == Screen.Calendar.route ||
         currentRoute == Screen.Applications.route
     val showTopBar = currentRoute != Screen.Home.route
     val showFab = currentRoute == Screen.Dashboard.route || currentRoute == Screen.Applications.route
     val topBarTitle = when (currentRoute) {
         Screen.Dashboard.route -> Screen.Dashboard.title
+        Screen.Calendar.route -> Screen.Calendar.title
         Screen.Applications.route -> Screen.Applications.title
         Screen.AddApplication.route -> Screen.AddApplication.title
         Screen.BudgetDetail.route -> Screen.BudgetDetail.title
@@ -153,6 +159,7 @@ fun ApplyBudgetApp(
                 HomeScreen(
                     uiState = uiState,
                     onOpenDashboard = { navigateToTab(Screen.Dashboard.route) },
+                    onOpenCalendar = { navigateToTab(Screen.Calendar.route) },
                     onOpenApplications = { navigateToTab(Screen.Applications.route) },
                     onAddApplication = {
                         viewModel.clearError()
@@ -161,6 +168,18 @@ fun ApplyBudgetApp(
                     onQuickAddExpense = {
                         viewModel.clearError()
                         navController.navigate(Screen.QuickAddExpense.route)
+                    }
+                )
+            }
+
+            composable(Screen.Calendar.route) {
+                CalendarScreen(
+                    uiState = uiState,
+                    onToggleMilestoneCompleted = { appId, milestoneId ->
+                        viewModel.toggleMilestoneCompleted(appId, milestoneId)
+                    },
+                    onApplicationClick = { appId ->
+                        navController.navigate(Screen.BudgetDetail.createRoute(appId))
                     },
                     onQuickAddTask = {
                         viewModel.clearError()
