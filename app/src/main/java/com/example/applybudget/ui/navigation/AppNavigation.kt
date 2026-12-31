@@ -3,6 +3,7 @@ package com.example.applybudget.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.FloatingActionButton
@@ -30,10 +31,12 @@ import com.example.applybudget.ui.screens.AddExpenseScreen
 import com.example.applybudget.ui.screens.ApplicationsScreen
 import com.example.applybudget.ui.screens.BudgetDetailScreen
 import com.example.applybudget.ui.screens.DashboardScreen
+import com.example.applybudget.ui.screens.HomeScreen
 import com.example.applybudget.ui.state.ApplyBudgetViewModel
 
 sealed class Screen(val route: String, val title: String) {
-    data object Dashboard : Screen("dashboard", "Apply Budget")
+    data object Home : Screen("home", "Apply Budget")
+    data object Dashboard : Screen("dashboard", "Budget Overview")
     data object Applications : Screen("applications", "Applications")
     data object AddApplication : Screen("add_application", "New Application")
     data object BudgetDetail : Screen("budget_detail/{applicationId}", "Budget Details") {
@@ -51,7 +54,8 @@ private data class BottomNavItem(
 )
 
 private val bottomNavItems = listOf(
-    BottomNavItem(Screen.Dashboard, "Overview", Icons.Default.Home),
+    BottomNavItem(Screen.Home, "Home", Icons.Default.Home),
+    BottomNavItem(Screen.Dashboard, "Overview", Icons.Default.AccountBox),
     BottomNavItem(Screen.Applications, "Applications", Icons.AutoMirrored.Filled.List)
 )
 
@@ -64,29 +68,45 @@ fun ApplyBudgetApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute == Screen.Dashboard.route || currentRoute == Screen.Applications.route
+    val showBottomBar = currentRoute == Screen.Home.route ||
+        currentRoute == Screen.Dashboard.route ||
+        currentRoute == Screen.Applications.route
+    val showTopBar = currentRoute != Screen.Home.route
+    val showFab = currentRoute == Screen.Dashboard.route || currentRoute == Screen.Applications.route
     val topBarTitle = when (currentRoute) {
         Screen.Dashboard.route -> Screen.Dashboard.title
         Screen.Applications.route -> Screen.Applications.title
         Screen.AddApplication.route -> Screen.AddApplication.title
         Screen.BudgetDetail.route -> Screen.BudgetDetail.title
         Screen.AddExpense.route -> Screen.AddExpense.title
-        else -> Screen.Dashboard.title
+        else -> Screen.Home.title
+    }
+
+    val navigateToTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
     }
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = topBarTitle,
-                onNavigateBack = if (!showBottomBar) {
-                    {
-                        viewModel.clearError()
-                        navController.popBackStack()
+            if (showTopBar) {
+                AppTopBar(
+                    title = topBarTitle,
+                    onNavigateBack = if (!showBottomBar) {
+                        {
+                            viewModel.clearError()
+                            navController.popBackStack()
+                        }
+                    } else {
+                        null
                     }
-                } else {
-                    null
-                }
-            )
+                )
+            }
         },
         bottomBar = {
             if (showBottomBar) {
@@ -94,15 +114,7 @@ fun ApplyBudgetApp(
                     bottomNavItems.forEach { item ->
                         NavigationBarItem(
                             selected = currentRoute == item.screen.route,
-                            onClick = {
-                                navController.navigate(item.screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navigateToTab(item.screen.route) },
                             icon = { Icon(imageVector = item.icon, contentDescription = item.label) },
                             label = { Text(text = item.label) }
                         )
@@ -111,7 +123,7 @@ fun ApplyBudgetApp(
             }
         },
         floatingActionButton = {
-            if (showBottomBar) {
+            if (showFab) {
                 FloatingActionButton(
                     onClick = {
                         viewModel.clearError()
@@ -125,21 +137,25 @@ fun ApplyBudgetApp(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Dashboard.route,
+            startDestination = Screen.Home.route,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    uiState = uiState,
+                    onOpenDashboard = { navigateToTab(Screen.Dashboard.route) },
+                    onOpenApplications = { navigateToTab(Screen.Applications.route) },
+                    onAddApplication = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddApplication.route)
+                    }
+                )
+            }
+
             composable(Screen.Dashboard.route) {
                 DashboardScreen(
                     uiState = uiState,
-                    onViewAllApplications = {
-                        navController.navigate(Screen.Applications.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    onViewAllApplications = { navigateToTab(Screen.Applications.route) },
                     onAddApplication = {
                         viewModel.clearError()
                         navController.navigate(Screen.AddApplication.route)
