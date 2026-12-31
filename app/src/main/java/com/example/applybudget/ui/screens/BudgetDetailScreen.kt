@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -38,13 +35,13 @@ import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.BudgetStatus
 import com.example.applybudget.model.BudgetSummary
 import com.example.applybudget.ui.components.AlertBanner
+import com.example.applybudget.ui.components.ApplicationTaskProgressBar
 import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.MilestoneItemCard
 import com.example.applybudget.ui.components.SummaryMetricTile
 import com.example.applybudget.ui.components.formatCurrency
-import com.example.applybudget.ui.theme.SuccessGreen
 
 @Composable
 fun BudgetDetailScreen(
@@ -62,11 +59,6 @@ fun BudgetDetailScreen(
 ) {
     var showBudgetDialog by remember { mutableStateOf(false) }
     val completedSteps = application.milestones.count { it.isCompleted }
-    val stepProgress = if (application.milestones.isNotEmpty()) {
-        (completedSteps.toFloat() / application.milestones.size.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -190,14 +182,10 @@ fun BudgetDetailScreen(
 
         if (application.milestones.isNotEmpty()) {
             item {
-                LinearProgressIndicator(
-                    progress = { stepProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = SuccessGreen,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                ApplicationTaskProgressBar(
+                    completedTasks = completedSteps,
+                    totalTasks = application.milestones.size,
+                    label = "Plan Progress"
                 )
             }
             items(items = application.milestones, key = { it.id }) { milestone ->

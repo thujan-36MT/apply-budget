@@ -331,6 +331,60 @@ fun BudgetProgressCard(
 }
 
 @Composable
+fun ApplicationTaskProgressBar(
+    completedTasks: Int,
+    totalTasks: Int,
+    modifier: Modifier = Modifier,
+    label: String = "Tasks Completed"
+) {
+    val progress = if (totalTasks > 0) {
+        (completedTasks.toFloat() / totalTasks.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val percent = (progress * 100).toInt()
+    val barColor = when {
+        totalTasks == 0 -> MaterialTheme.colorScheme.outlineVariant
+        completedTasks == totalTasks -> SuccessGreen
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = if (totalTasks == 0) "No tasks yet" else "$completedTasks / $totalTasks ($percent%)",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (totalTasks > 0 && completedTasks == totalTasks) {
+                    SuccessGreen
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = barColor,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    }
+}
+
+@Composable
 fun ApplicationCard(
     application: ApplicationBudget,
     summary: BudgetSummary,
@@ -343,14 +397,94 @@ fun ApplicationCard(
         if (application.deadlineLabel.isNotBlank()) add(application.deadlineLabel)
     }.joinToString(" • ")
 
-    BudgetProgressCard(
-        title = application.serviceName,
-        subtitle = subtitle,
-        totalSpent = summary.totalSpent,
-        targetBudget = summary.targetBudget,
-        status = summary.status,
-        modifier = modifier.clickable(onClick = onClick)
-    )
+    val completedTasks = application.milestones.count { it.isCompleted }
+    val totalTasks = application.milestones.size
+    val budgetProgress = if (summary.targetBudget > 0.0) {
+        (summary.totalSpent / summary.targetBudget).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val budgetPercent = if (summary.targetBudget > 0.0) {
+        (summary.totalSpent / summary.targetBudget) * 100.0
+    } else {
+        0.0
+    }
+    val budgetBarColor = when (summary.status) {
+        BudgetStatus.ON_TRACK -> SuccessGreen
+        BudgetStatus.APPROACHING_LIMIT -> WarningAmber
+        BudgetStatus.OVER_BUDGET -> DangerRed
+    }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = application.serviceName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                BudgetStatusBadge(status = summary.status)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            LinearProgressIndicator(
+                progress = { budgetProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = budgetBarColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Spent: ${formatCurrency(summary.totalSpent)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${String.format(Locale.US, "%.0f", budgetPercent)}% of ${formatCurrency(summary.targetBudget)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ApplicationTaskProgressBar(
+                completedTasks = completedTasks,
+                totalTasks = totalTasks
+            )
+        }
+    }
 }
 
 @Composable

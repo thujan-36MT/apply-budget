@@ -1,5 +1,6 @@
 package com.example.applybudget.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.applybudget.model.TimelineEntry
+import com.example.applybudget.ui.components.ApplicationTaskProgressBar
 import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.DeadlineItemCard
 import com.example.applybudget.ui.components.EmptyStateView
@@ -139,6 +141,43 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+        }
+
+        // Per-Application Task Progress Indicator Card
+        if (uiState.applications.isNotEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Progress by Application Plan",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        uiState.applications.forEach { app ->
+                            val completed = app.milestones.count { it.isCompleted }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onApplicationClick(app.id) }
+                            ) {
+                                ApplicationTaskProgressBar(
+                                    completedTasks = completed,
+                                    totalTasks = app.milestones.size,
+                                    label = app.serviceName
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
