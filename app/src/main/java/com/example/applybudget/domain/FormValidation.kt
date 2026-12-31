@@ -27,7 +27,7 @@ object FormValidation {
         }
         val parsed = trimmed.toDoubleOrNull()
         return when {
-            parsed == null || !parsed.isFinite() -> "$fieldLabel must be a valid number (e.g., 1500 or 250.50)."
+            parsed == null || !parsed.isFinite() -> "$fieldLabel must be a plain number without commas (e.g., 1500 or 250.50)."
             parsed <= 0.0 -> "$fieldLabel must be greater than 0."
             else -> null
         }

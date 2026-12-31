@@ -101,7 +101,12 @@ fun ExpenseHistoryScreen(
         selectedApplicationId,
         selectedCategory
     ) {
-        val nowCal = Calendar.getInstance()
+        val nowCal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
         val currentYear = nowCal.get(Calendar.YEAR)
         val currentMonth = nowCal.get(Calendar.MONTH)
         val nowMillis = nowCal.timeInMillis

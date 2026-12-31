@@ -200,7 +200,11 @@ fun BudgetDetailScreen(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Text(
-                                    text = "${formatCurrency(totals.spent)} / ${formatCurrency(totals.planned)}",
+                                    text = if (totals.planned > 0.0) {
+                                        "${formatCurrency(totals.spent)} / ${formatCurrency(totals.planned)}"
+                                    } else {
+                                        formatCurrency(totals.spent)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

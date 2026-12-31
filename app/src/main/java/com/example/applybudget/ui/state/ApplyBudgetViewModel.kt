@@ -277,7 +277,17 @@ class ApplyBudgetViewModel(
     fun toggleExpensePaid(applicationId: String, expenseId: String) {
         val current = _uiState.value.applicationById(applicationId) ?: return
         val updatedExpenses = current.expenses.map { expense ->
-            if (expense.id == expenseId) expense.copy(isPaid = !expense.isPaid) else expense
+            if (expense.id == expenseId) {
+                val nowPaid = !expense.isPaid
+                val adjustedActual = if (nowPaid && expense.actualAmount == 0.0 && expense.plannedAmount > 0.0) {
+                    expense.plannedAmount
+                } else {
+                    expense.actualAmount
+                }
+                expense.copy(isPaid = nowPaid, actualAmount = adjustedActual)
+            } else {
+                expense
+            }
         }
         val updated = current.copy(expenses = updatedExpenses)
         replaceApplication(updated, budgetManager.summarize(updated))
