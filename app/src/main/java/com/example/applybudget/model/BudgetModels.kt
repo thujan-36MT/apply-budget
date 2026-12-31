@@ -1,0 +1,60 @@
+package com.example.applybudget.model
+
+enum class ExpenseCategory(val label: String) {
+    APPLICATION_FEE("Application Fee"),
+    DOCUMENTATION("Documents & Photocopies"),
+    NOTARY_LEGAL("Notary & Verification"),
+    TRAVEL("Travel & Transport"),
+    COURIER_POSTAGE("Courier & Postage"),
+    MISCELLANEOUS("Miscellaneous")
+}
+
+enum class BudgetStatus(val label: String) {
+    ON_TRACK("On Track"),
+    APPROACHING_LIMIT("Approaching Limit"),
+    OVER_BUDGET("Over Budget")
+}
+
+data class ApplicationExpense(
+    val id: String,
+    val title: String,
+    val category: ExpenseCategory,
+    val plannedAmount: Double,
+    val actualAmount: Double = 0.0,
+    val isPaid: Boolean = false,
+    val notes: String = ""
+)
+
+data class ApplicationBudget(
+    val id: String,
+    val serviceName: String,
+    val targetBudget: Double,
+    val deadlineLabel: String = "",
+    val expenses: List<ApplicationExpense> = emptyList()
+)
+
+data class CategorySummary(
+    val planned: Double,
+    val spent: Double
+)
+
+data class BudgetSummary(
+    val targetBudget: Double,
+    val totalPlanned: Double,
+    val totalSpent: Double,
+    val remainingBudget: Double,
+    val overBudgetAmount: Double,
+    val utilizationPercent: Double,
+    val status: BudgetStatus,
+    val categoryBreakdown: Map<ExpenseCategory, CategorySummary>,
+    val alerts: List<String>
+)
+
+sealed interface BudgetResult {
+    data class Success(
+        val updatedBudget: ApplicationBudget,
+        val summary: BudgetSummary
+    ) : BudgetResult
+
+    data class Error(val message: String) : BudgetResult
+}

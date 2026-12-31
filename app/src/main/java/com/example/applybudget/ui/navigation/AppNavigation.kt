@@ -1,0 +1,236 @@
+package com.example.applybudget.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.applybudget.ui.components.AppTopBar
+import com.example.applybudget.ui.screens.AddApplicationScreen
+import com.example.applybudget.ui.screens.AddExpenseScreen
+import com.example.applybudget.ui.screens.ApplicationsScreen
+import com.example.applybudget.ui.screens.BudgetDetailScreen
+import com.example.applybudget.ui.screens.DashboardScreen
+import com.example.applybudget.ui.state.ApplyBudgetViewModel
+
+sealed class Screen(val route: String, val title: String) {
+    data object Dashboard : Screen("dashboard", "Apply Budget")
+    data object Applications : Screen("applications", "Applications")
+    data object AddApplication : Screen("add_application", "New Application")
+    data object BudgetDetail : Screen("budget_detail/{applicationId}", "Budget Details") {
+        fun createRoute(applicationId: String) = "budget_detail/$applicationId"
+    }
+    data object AddExpense : Screen("add_expense/{applicationId}", "Add Expense") {
+        fun createRoute(applicationId: String) = "add_expense/$applicationId"
+    }
+}
+
+private data class BottomNavItem(
+    val screen: Screen,
+    val label: String,
+    val icon: ImageVector
+)
+
+private val bottomNavItems = listOf(
+    BottomNavItem(Screen.Dashboard, "Overview", Icons.Default.Home),
+    BottomNavItem(Screen.Applications, "Applications", Icons.AutoMirrored.Filled.List)
+)
+
+@Composable
+fun ApplyBudgetApp(
+    viewModel: ApplyBudgetViewModel = viewModel()
+) {
+    val navController = rememberNavController()
+    val uiState by viewModel.uiState.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    val showBottomBar = currentRoute == Screen.Dashboard.route || currentRoute == Screen.Applications.route
+    val topBarTitle = when (currentRoute) {
+        Screen.Dashboard.route -> Screen.Dashboard.title
+        Screen.Applications.route -> Screen.Applications.title
+        Screen.AddApplication.route -> Screen.AddApplication.title
+        Screen.BudgetDetail.route -> Screen.BudgetDetail.title
+        Screen.AddExpense.route -> Screen.AddExpense.title
+        else -> Screen.Dashboard.title
+    }
+
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                title = topBarTitle,
+                onNavigateBack = if (!showBottomBar) {
+                    {
+                        viewModel.clearError()
+                        navController.popBackStack()
+                    }
+                } else {
+                    null
+                }
+            )
+        },
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    bottomNavItems.forEach { item ->
+                        NavigationBarItem(
+                            selected = currentRoute == item.screen.route,
+                            onClick = {
+                                navController.navigate(item.screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(imageVector = item.icon, contentDescription = item.label) },
+                            label = { Text(text = item.label) }
+                        )
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            if (showBottomBar) {
+                FloatingActionButton(
+                    onClick = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddApplication.route)
+                    }
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "New Application")
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Dashboard.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Screen.Dashboard.route) {
+                DashboardScreen(
+                    uiState = uiState,
+                    onViewAllApplications = {
+                        navController.navigate(Screen.Applications.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onAddApplication = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddApplication.route)
+                    },
+                    onToggleExpensePaid = { appId, expenseId ->
+                        viewModel.toggleExpensePaid(appId, expenseId)
+                    }
+                )
+            }
+
+            composable(Screen.Applications.route) {
+                ApplicationsScreen(
+                    uiState = uiState,
+                    onApplicationClick = { appId ->
+                        navController.navigate(Screen.BudgetDetail.createRoute(appId))
+                    },
+                    onAddApplication = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddApplication.route)
+                    }
+                )
+            }
+
+            composable(Screen.AddApplication.route) {
+                AddApplicationScreen(
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { name, budget, deadline ->
+                        val createdId = viewModel.addApplication(name, budget, deadline)
+                        if (createdId != null) {
+                            navController.popBackStack()
+                            navController.navigate(Screen.BudgetDetail.createRoute(createdId))
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.BudgetDetail.route,
+                arguments = listOf(navArgument("applicationId") { type = NavType.StringType })
+            ) { entry ->
+                val appId = entry.arguments?.getString("applicationId") ?: return@composable
+                val application = uiState.applicationById(appId) ?: return@composable
+                val summary = uiState.summaryFor(appId) ?: return@composable
+
+                BudgetDetailScreen(
+                    application = application,
+                    summary = summary,
+                    onAddExpense = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.AddExpense.createRoute(appId))
+                    },
+                    onUpdateBudgetLimit = { newLimit ->
+                        viewModel.updateBudgetLimit(appId, newLimit)
+                    },
+                    onToggleExpensePaid = { expenseId ->
+                        viewModel.toggleExpensePaid(appId, expenseId)
+                    },
+                    onDeleteExpense = { expenseId ->
+                        viewModel.deleteExpense(appId, expenseId)
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.AddExpense.route,
+                arguments = listOf(navArgument("applicationId") { type = NavType.StringType })
+            ) { entry ->
+                val appId = entry.arguments?.getString("applicationId") ?: return@composable
+                val application = uiState.applicationById(appId) ?: return@composable
+
+                AddExpenseScreen(
+                    applicationName = application.serviceName,
+                    errorMessage = uiState.errorMessage,
+                    onClearError = viewModel::clearError,
+                    onSave = { title, category, planned, actual, isPaid, notes ->
+                        val saved = viewModel.addExpense(
+                            applicationId = appId,
+                            title = title,
+                            category = category,
+                            plannedAmount = planned,
+                            actualAmount = actual,
+                            isPaid = isPaid,
+                            notes = notes
+                        )
+                        if (saved) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
