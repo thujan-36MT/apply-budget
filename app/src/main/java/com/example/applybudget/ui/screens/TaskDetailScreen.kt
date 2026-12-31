@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ApplicationMilestone
 import com.example.applybudget.ui.components.AlertBanner
@@ -241,9 +242,12 @@ fun TaskDetailScreen(
 
                 Button(
                     onClick = {
-                        if (title.isBlank()) {
-                            titleError = "Task title cannot be empty."
-                        } else {
+                        titleError = FormValidation.validateRequiredText(
+                            value = title,
+                            fieldLabel = "Task title",
+                            exampleHint = "Document Verification"
+                        )
+                        if (titleError == null) {
                             onSave(title, dueDateLabel, description, isCompleted)
                         }
                     },

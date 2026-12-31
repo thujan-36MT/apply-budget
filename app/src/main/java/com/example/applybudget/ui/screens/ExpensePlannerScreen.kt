@@ -44,12 +44,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.domain.MilestoneDraft
 import com.example.applybudget.domain.PlannedExpenseDraft
 import com.example.applybudget.domain.ServiceTemplates
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.CategoryChipRow
+import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.formatCurrency
 import com.example.applybudget.ui.theme.DangerRed
 import com.example.applybudget.ui.theme.SuccessGreen
@@ -343,10 +345,9 @@ fun ExpensePlannerScreen(
 
         if (plannedItems.isEmpty()) {
             item {
-                Text(
-                    text = "No planned items yet. Pick a template above or add expected fees below.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    title = "No planned expenses yet",
+                    subtitle = "Choose a quick template above or add expected fees, documents, and travel below."
                 )
             }
         } else {
@@ -441,23 +442,27 @@ fun ExpensePlannerScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            val amount = newItemAmountText.toDoubleOrNull()
-                            when {
-                                newItemTitle.isBlank() -> itemError = "Enter an expense name."
-                                amount == null || amount < 0.0 -> itemError = "Enter a valid non-negative amount."
-                                else -> {
-                                    plannedItems.add(
-                                        PlannedExpenseDraft(
-                                            id = UUID.randomUUID().toString(),
-                                            title = newItemTitle.trim(),
-                                            category = newItemCategory,
-                                            plannedAmount = amount
-                                        )
+                            val titleValidation = FormValidation.validateRequiredText(
+                                value = newItemTitle,
+                                fieldLabel = "Expense name",
+                                exampleHint = "Stamp Duty"
+                            )
+                            val amountValidation = FormValidation.validatePositiveAmount(
+                                rawValue = newItemAmountText,
+                                fieldLabel = "Estimated amount"
+                            )
+                            itemError = titleValidation ?: amountValidation
+                            if (itemError == null) {
+                                plannedItems.add(
+                                    PlannedExpenseDraft(
+                                        id = UUID.randomUUID().toString(),
+                                        title = newItemTitle.trim(),
+                                        category = newItemCategory,
+                                        plannedAmount = newItemAmountText.trim().toDouble()
                                     )
-                                    newItemTitle = ""
-                                    newItemAmountText = ""
-                                    itemError = null
-                                }
+                                )
+                                newItemTitle = ""
+                                newItemAmountText = ""
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -475,25 +480,25 @@ fun ExpensePlannerScreen(
             Spacer(modifier = Modifier.height(4.dp))
             Button(
                 onClick = {
-                    val budgetValue = targetBudgetText.toDoubleOrNull()
-                    var valid = true
-                    if (serviceName.isBlank()) {
-                        nameError = "Enter an application name."
-                        valid = false
-                    }
-                    if (department.isBlank()) {
-                        departmentError = "Enter a department or service."
-                        valid = false
-                    }
-                    if (budgetValue == null || budgetValue <= 0.0) {
-                        costError = "Enter a positive cost."
-                        valid = false
-                    }
-                    if (valid && budgetValue != null) {
+                    nameError = FormValidation.validateRequiredText(
+                        value = serviceName,
+                        fieldLabel = "Application name",
+                        exampleHint = "Passport Renewal"
+                    )
+                    departmentError = FormValidation.validateRequiredText(
+                        value = department,
+                        fieldLabel = "Department or service",
+                        exampleHint = "RTO or Municipal Office"
+                    )
+                    costError = FormValidation.validatePositiveAmount(
+                        rawValue = targetBudgetText,
+                        fieldLabel = "Estimated cost"
+                    )
+                    if (nameError == null && departmentError == null && costError == null) {
                         onCreatePlan(
                             serviceName,
                             department,
-                            budgetValue,
+                            targetBudgetText.trim().toDouble(),
                             deadlineLabel,
                             plannedItems.toList(),
                             draftMilestones.toList(),

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.BudgetStatus
 import com.example.applybudget.model.BudgetSummary
@@ -285,7 +286,9 @@ fun BudgetDetailScreen(
             item {
                 EmptyStateView(
                     title = "No expenses recorded",
-                    subtitle = "Tap \"Add Expense\" to log fees, documents, travel, or postage."
+                    subtitle = "Log application fees, documents, travel, or postage to track your budget.",
+                    actionLabel = "Add Expense",
+                    onActionClick = onAddExpense
                 )
             }
         } else {
@@ -324,10 +327,13 @@ fun BudgetDetailScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val parsed = budgetInput.toDoubleOrNull()
-                        if (parsed == null || parsed <= 0.0) {
-                            dialogError = "Budget limit must be a positive amount."
-                        } else if (onUpdateBudgetLimit(parsed)) {
+                        val validation = FormValidation.validatePositiveAmount(
+                            rawValue = budgetInput,
+                            fieldLabel = "Budget limit"
+                        )
+                        if (validation != null) {
+                            dialogError = validation
+                        } else if (onUpdateBudgetLimit(budgetInput.trim().toDouble())) {
                             showBudgetDialog = false
                         }
                     }
@@ -383,8 +389,13 @@ fun BudgetDetailScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (labelInput.isBlank()) {
-                            itemError = "Enter a document or detail name."
+                        val validation = FormValidation.validateRequiredText(
+                            value = labelInput,
+                            fieldLabel = "Document or detail",
+                            exampleHint = "Valid Photo ID"
+                        )
+                        if (validation != null) {
+                            itemError = validation
                         } else {
                             val ok = if (currentItem == null) {
                                 onAddChecklistItem(labelInput, notesInput)

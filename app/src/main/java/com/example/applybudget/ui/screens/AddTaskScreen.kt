@@ -35,8 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.ui.components.AlertBanner
+import com.example.applybudget.ui.components.EmptyStateView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,6 +84,17 @@ fun AddTaskScreen(
 
     val selectedApp = applications.find { it.id == selectedApplicationId }
     val showAppPicker = initialApplicationId == null && applications.size > 1
+
+    if (applications.isEmpty()) {
+        EmptyStateView(
+            title = "No applications yet",
+            subtitle = "Create a public service application plan first before adding tasks or milestones.",
+            modifier = modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -209,19 +222,16 @@ fun AddTaskScreen(
 
         Button(
             onClick = {
-                var valid = true
-                if (title.isBlank()) {
-                    titleError = "Enter a task title."
-                    valid = false
-                }
-                if (dueDateLabel.isBlank()) {
-                    dueDateError = "Enter or pick a due date."
-                    valid = false
-                }
-                if (selectedApplicationId.isBlank()) {
-                    valid = false
-                }
-                if (valid) {
+                titleError = FormValidation.validateRequiredText(
+                    value = title,
+                    fieldLabel = "Task title",
+                    exampleHint = "Document Verification"
+                )
+                dueDateError = FormValidation.validateDateLabel(
+                    rawValue = dueDateLabel,
+                    fieldLabel = "Due date"
+                )
+                if (titleError == null && dueDateError == null && selectedApplicationId.isNotBlank()) {
                     onSave(
                         selectedApplicationId,
                         title,

@@ -40,10 +40,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.applybudget.domain.ExpensePresets
+import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.model.ApplicationBudget
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.ui.components.AlertBanner
 import com.example.applybudget.ui.components.CategoryChipRow
+import com.example.applybudget.ui.components.EmptyStateView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,6 +92,17 @@ fun AddExpenseScreen(
 
     val selectedApp = applications.find { it.id == selectedApplicationId }
     val showAppPicker = initialApplicationId == null && applications.size > 1
+
+    if (applications.isEmpty()) {
+        EmptyStateView(
+            title = "No applications yet",
+            subtitle = "Create a public service application plan first before recording expenses.",
+            modifier = modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -282,28 +295,22 @@ fun AddExpenseScreen(
 
         Button(
             onClick = {
-                val planned = if (plannedText.isBlank()) 0.0 else plannedText.toDoubleOrNull()
-                val actual = if (actualText.isBlank()) 0.0 else actualText.toDoubleOrNull()
-                var valid = true
-                if (title.isBlank()) {
-                    titleError = "Enter an expense item title."
-                    valid = false
-                }
-                if (planned == null || planned < 0.0 || actual == null || actual < 0.0) {
-                    amountError = "Enter valid non-negative amounts."
-                    valid = false
-                } else if (planned == 0.0 && actual == 0.0) {
-                    amountError = "Enter an estimated or actual amount greater than 0."
-                    valid = false
-                }
-                if (dateLabel.isBlank()) {
-                    dateError = "Enter or pick an expense date."
-                    valid = false
-                }
-                if (selectedApplicationId.isBlank()) {
-                    valid = false
-                }
-                if (valid && planned != null && actual != null) {
+                titleError = FormValidation.validateRequiredText(
+                    value = title,
+                    fieldLabel = "Expense title",
+                    exampleHint = "Application Fee or Photocopies"
+                )
+                amountError = FormValidation.validateExpenseAmounts(
+                    estimatedRaw = plannedText,
+                    actualRaw = actualText
+                )
+                dateError = FormValidation.validateDateLabel(
+                    rawValue = dateLabel,
+                    fieldLabel = "Expense date"
+                )
+                if (titleError == null && amountError == null && dateError == null && selectedApplicationId.isNotBlank()) {
+                    val planned = if (plannedText.isBlank()) 0.0 else plannedText.trim().toDouble()
+                    val actual = if (actualText.isBlank()) 0.0 else actualText.trim().toDouble()
                     onSave(
                         selectedApplicationId,
                         title,
