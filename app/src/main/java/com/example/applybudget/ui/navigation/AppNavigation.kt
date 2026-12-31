@@ -1,5 +1,6 @@
 package com.example.applybudget.ui.navigation
 
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -18,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.applybudget.data.BudgetStorage
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,6 +30,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.applybudget.ui.components.AppTopBar
+import com.example.applybudget.ui.components.EmptyStateView
+import com.example.applybudget.ui.components.ResponsiveContentContainer
 import com.example.applybudget.ui.screens.AddExpenseScreen
 import com.example.applybudget.ui.screens.AddTaskScreen
 import com.example.applybudget.ui.screens.ApplicationsScreen
@@ -114,12 +118,21 @@ fun ApplyBudgetApp(
     }
 
     val navigateToTab: (String) -> Unit = { route ->
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+        if (currentRoute != route) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
+        }
+    }
+
+    val safePopBack: () -> Unit = {
+        viewModel.clearError()
+        if (!navController.popBackStack()) {
+            navigateToTab(Screen.Home.route)
         }
     }
 
@@ -128,14 +141,7 @@ fun ApplyBudgetApp(
             if (showTopBar) {
                 AppTopBar(
                     title = topBarTitle,
-                    onNavigateBack = if (!showBottomBar) {
-                        {
-                            viewModel.clearError()
-                            navController.popBackStack()
-                        }
-                    } else {
-                        null
-                    }
+                    onNavigateBack = if (!showBottomBar) safePopBack else null
                 )
             }
         },
@@ -147,7 +153,14 @@ fun ApplyBudgetApp(
                             selected = currentRoute == item.screen.route,
                             onClick = { navigateToTab(item.screen.route) },
                             icon = { Icon(imageVector = item.icon, contentDescription = item.label) },
-                            label = { Text(text = item.label) }
+                            label = {
+                                Text(
+                                    text = item.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -166,11 +179,15 @@ fun ApplyBudgetApp(
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Home.route,
-            modifier = Modifier.padding(innerPadding)
+        ResponsiveContentContainer(
+            modifier = Modifier
+                .padding(innerPadding)
+                .imePadding()
         ) {
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Home.route
+            ) {
             composable(Screen.Home.route) {
                 HomeScreen(
                     uiState = uiState,
@@ -290,9 +307,19 @@ fun ApplyBudgetApp(
                 route = Screen.BudgetDetail.route,
                 arguments = listOf(navArgument("applicationId") { type = NavType.StringType })
             ) { entry ->
-                val appId = entry.arguments?.getString("applicationId") ?: return@composable
-                val application = uiState.applicationById(appId) ?: return@composable
-                val summary = uiState.summaryFor(appId) ?: return@composable
+                val appId = entry.arguments?.getString("applicationId")
+                val application = appId?.let { uiState.applicationById(it) }
+                val summary = appId?.let { uiState.summaryFor(it) }
+                if (appId == null || application == null || summary == null) {
+                    EmptyStateView(
+                        title = "Application not found",
+                        subtitle = "This plan may have been removed.",
+                        actionLabel = "Back to Applications",
+                        onActionClick = { navigateToTab(Screen.Applications.route) },
+                        modifier = Modifier.padding(16.dp)
+                    )
+                    return@composable
+                }
 
                 BudgetDetailScreen(
                     application = application,
@@ -483,10 +510,20 @@ fun ApplyBudgetApp(
                     navArgument("milestoneId") { type = NavType.StringType }
                 )
             ) { entry ->
-                val appId = entry.arguments?.getString("applicationId") ?: return@composable
-                val milestoneId = entry.arguments?.getString("milestoneId") ?: return@composable
-                val application = uiState.applicationById(appId) ?: return@composable
-                val milestone = application.milestones.find { it.id == milestoneId } ?: return@composable
+                val appId = entry.arguments?.getString("applicationId")
+                val milestoneId = entry.arguments?.getString("milestoneId")
+                val application = appId?.let { uiState.applicationById(it) }
+                val milestone = application?.milestones?.find { it.id == milestoneId }
+                if (appId == null || milestoneId == null || application == null || milestone == null) {
+                    EmptyStateView(
+                        title = "Task not found",
+                        subtitle = "This task may have been completed or deleted.",
+                        actionLabel = "Go Back",
+                        onActionClick = safePopBack,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                    return@composable
+                }
 
                 TaskDetailScreen(
                     application = application,
@@ -512,9 +549,10 @@ fun ApplyBudgetApp(
                     },
                     onDelete = {
                         viewModel.deleteMilestone(appId, milestoneId)
-                        navController.popBackStack()
+                        safePopBack()
                     }
                 )
+            }
             }
         }
     }

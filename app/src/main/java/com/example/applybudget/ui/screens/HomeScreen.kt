@@ -44,6 +44,7 @@ import com.example.applybudget.domain.ApplicationGuidance
 import com.example.applybudget.ui.components.BudgetSummaryCard
 import com.example.applybudget.ui.components.GuidanceCard
 import com.example.applybudget.ui.components.NavigationOptionCard
+import com.example.applybudget.ui.components.responsiveHorizontalPadding
 import com.example.applybudget.ui.state.ApplyBudgetUiState
 import com.example.applybudget.ui.theme.BrandPrimary
 import com.example.applybudget.ui.theme.BrandSecondary
@@ -60,11 +61,12 @@ fun HomeScreen(
     onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val horizontalPadding = responsiveHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = horizontalPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Welcoming Hero Card
