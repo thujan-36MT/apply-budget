@@ -39,6 +39,7 @@ import com.example.applybudget.ui.theme.SuccessGreen
 fun DashboardScreen(
     uiState: ApplyBudgetUiState,
     onViewAllApplications: () -> Unit,
+    onViewExpenseHistory: () -> Unit = onViewAllApplications,
     onAddApplication: () -> Unit,
     onToggleExpensePaid: (applicationId: String, expenseId: String) -> Unit,
     onToggleMilestoneCompleted: (applicationId: String, milestoneId: String) -> Unit = { _, _ -> },
@@ -229,8 +230,8 @@ fun DashboardScreen(
                             Text(text = "+ Add")
                         }
                     }
-                    TextButton(onClick = onViewAllApplications) {
-                        Text(text = "View All")
+                    TextButton(onClick = onViewExpenseHistory) {
+                        Text(text = "History")
                     }
                 }
             }

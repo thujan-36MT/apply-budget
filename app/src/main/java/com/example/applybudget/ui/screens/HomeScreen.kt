@@ -51,6 +51,7 @@ fun HomeScreen(
     onOpenApplications: () -> Unit,
     onAddApplication: () -> Unit,
     onOpenCalendar: () -> Unit = {},
+    onOpenExpenseHistory: () -> Unit = {},
     onQuickAddExpense: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -194,6 +195,12 @@ fun HomeScreen(
                 description = "Log application fees, documents, travel, or other related costs.",
                 icon = Icons.Default.CheckCircle,
                 onClick = onQuickAddExpense
+            )
+            NavigationOptionCard(
+                title = "Expense History",
+                description = "Filter past expenses by date, application, or category.",
+                icon = Icons.AutoMirrored.Filled.List,
+                onClick = onOpenExpenseHistory
             )
         }
 

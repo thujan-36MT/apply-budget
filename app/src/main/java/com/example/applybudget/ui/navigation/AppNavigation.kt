@@ -33,6 +33,7 @@ import com.example.applybudget.ui.screens.ApplicationsScreen
 import com.example.applybudget.ui.screens.BudgetDetailScreen
 import com.example.applybudget.ui.screens.CalendarScreen
 import com.example.applybudget.ui.screens.DashboardScreen
+import com.example.applybudget.ui.screens.ExpenseHistoryScreen
 import com.example.applybudget.ui.screens.ExpensePlannerScreen
 import com.example.applybudget.ui.screens.HomeScreen
 import com.example.applybudget.ui.screens.TaskDetailScreen
@@ -51,6 +52,7 @@ sealed class Screen(val route: String, val title: String) {
         fun createRoute(applicationId: String) = "add_expense/$applicationId"
     }
     data object QuickAddExpense : Screen("add_expense", "Add Expense Item")
+    data object ExpenseHistory : Screen("expense_history", "Expense History")
     data object QuickAddTask : Screen("add_task", "Create Task")
     data object AddTask : Screen("add_task/{applicationId}", "Create Task") {
         fun createRoute(applicationId: String) = "add_task/$applicationId"
@@ -97,6 +99,7 @@ fun ApplyBudgetApp(
         Screen.BudgetDetail.route -> Screen.BudgetDetail.title
         Screen.AddExpense.route -> Screen.AddExpense.title
         Screen.QuickAddExpense.route -> Screen.QuickAddExpense.title
+        Screen.ExpenseHistory.route -> Screen.ExpenseHistory.title
         Screen.QuickAddTask.route -> Screen.QuickAddTask.title
         Screen.AddTask.route -> Screen.AddTask.title
         Screen.TaskDetail.route -> Screen.TaskDetail.title
@@ -166,6 +169,10 @@ fun ApplyBudgetApp(
                     uiState = uiState,
                     onOpenDashboard = { navigateToTab(Screen.Dashboard.route) },
                     onOpenCalendar = { navigateToTab(Screen.Calendar.route) },
+                    onOpenExpenseHistory = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.ExpenseHistory.route)
+                    },
                     onOpenApplications = { navigateToTab(Screen.Applications.route) },
                     onAddApplication = {
                         viewModel.clearError()
@@ -202,6 +209,10 @@ fun ApplyBudgetApp(
                 DashboardScreen(
                     uiState = uiState,
                     onViewAllApplications = { navigateToTab(Screen.Applications.route) },
+                    onViewExpenseHistory = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.ExpenseHistory.route)
+                    },
                     onAddApplication = {
                         viewModel.clearError()
                         navController.navigate(Screen.AddApplication.route)
@@ -301,6 +312,22 @@ fun ApplyBudgetApp(
                     onTaskClick = { milestoneId ->
                         viewModel.clearError()
                         navController.navigate(Screen.TaskDetail.createRoute(appId, milestoneId))
+                    }
+                )
+            }
+
+            composable(Screen.ExpenseHistory.route) {
+                ExpenseHistoryScreen(
+                    uiState = uiState,
+                    onToggleExpensePaid = { appId, expenseId ->
+                        viewModel.toggleExpensePaid(appId, expenseId)
+                    },
+                    onDeleteExpense = { appId, expenseId ->
+                        viewModel.deleteExpense(appId, expenseId)
+                    },
+                    onQuickAddExpense = {
+                        viewModel.clearError()
+                        navController.navigate(Screen.QuickAddExpense.route)
                     }
                 )
             }
