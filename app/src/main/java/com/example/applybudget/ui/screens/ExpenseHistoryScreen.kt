@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -36,11 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.applybudget.domain.DateSortHelper
+import com.example.applybudget.model.ApplicationExpense
 import com.example.applybudget.model.ExpenseCategory
 import com.example.applybudget.ui.components.EmptyStateView
 import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.formatCurrency
 import com.example.applybudget.ui.state.ApplyBudgetUiState
+import com.example.applybudget.ui.theme.DangerRed
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -70,6 +75,7 @@ fun ExpenseHistoryScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedApplicationId by remember { mutableStateOf<String?>(null) }
     var selectedCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
+    var pendingDelete by remember { mutableStateOf<Pair<String, ApplicationExpense>?>(null) }
 
     val hasActiveFilters = dateFilter != ExpenseDateFilter.ALL ||
         selectedApplicationId != null ||
@@ -312,7 +318,7 @@ fun ExpenseHistoryScreen(
                     expense = expense,
                     applicationName = app.serviceName,
                     onTogglePaid = { onToggleExpensePaid(app.id, expense.id) },
-                    onDelete = { onDeleteExpense(app.id, expense.id) }
+                    onDelete = { pendingDelete = app.id to expense }
                 )
             }
         }
@@ -343,5 +349,31 @@ fun ExpenseHistoryScreen(
         ) {
             DatePicker(state = datePickerState)
         }
+    }
+
+    pendingDelete?.let { (appId, exp) ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(text = "Delete Expense?") },
+            text = {
+                Text(text = "Are you sure you want to delete \"${exp.title}\"? This action cannot be undone.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteExpense(appId, exp.id)
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) {
+                    Text(text = "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
     }
 }

@@ -304,6 +304,19 @@ fun ApplyBudgetApp(
                     onUpdateBudgetLimit = { newLimit ->
                         viewModel.updateBudgetLimit(appId, newLimit)
                     },
+                    onUpdateApplication = { name, department, targetBudget, deadline ->
+                        viewModel.updateApplicationDetails(
+                            applicationId = appId,
+                            serviceName = name,
+                            department = department,
+                            targetBudget = targetBudget,
+                            deadlineLabel = deadline
+                        )
+                    },
+                    onDeleteApplication = {
+                        viewModel.deleteApplication(appId)
+                        navController.popBackStack()
+                    },
                     onToggleExpensePaid = { expenseId ->
                         viewModel.toggleExpensePaid(appId, expenseId)
                     },

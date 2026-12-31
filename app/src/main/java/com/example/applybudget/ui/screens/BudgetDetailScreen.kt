@@ -12,12 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +39,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.applybudget.domain.FormValidation
 import com.example.applybudget.model.ApplicationBudget
+import com.example.applybudget.model.ApplicationExpense
+import com.example.applybudget.model.ApplicationMilestone
 import com.example.applybudget.model.BudgetStatus
 import com.example.applybudget.model.BudgetSummary
 import com.example.applybudget.model.ChecklistItem
@@ -45,6 +53,7 @@ import com.example.applybudget.ui.components.ExpenseItemCard
 import com.example.applybudget.ui.components.MilestoneItemCard
 import com.example.applybudget.ui.components.SummaryMetricTile
 import com.example.applybudget.ui.components.formatCurrency
+import com.example.applybudget.ui.theme.DangerRed
 
 @Composable
 fun BudgetDetailScreen(
@@ -52,6 +61,8 @@ fun BudgetDetailScreen(
     summary: BudgetSummary,
     onAddExpense: () -> Unit,
     onUpdateBudgetLimit: (Double) -> Boolean,
+    onUpdateApplication: (name: String, department: String, targetBudget: Double, deadlineLabel: String) -> Boolean = { _, _, _, _ -> false },
+    onDeleteApplication: () -> Unit = {},
     onToggleExpensePaid: (String) -> Unit,
     onDeleteExpense: (String) -> Unit,
     onToggleMilestoneCompleted: (String) -> Unit = {},
@@ -65,8 +76,12 @@ fun BudgetDetailScreen(
     modifier: Modifier = Modifier
 ) {
     var showBudgetDialog by remember { mutableStateOf(false) }
+    var showEditPlanDialog by remember { mutableStateOf(false) }
+    var showDeletePlanDialog by remember { mutableStateOf(false) }
     var showChecklistDialog by remember { mutableStateOf(false) }
     var editingChecklistItem by remember { mutableStateOf<ChecklistItem?>(null) }
+    var expenseToDelete by remember { mutableStateOf<ApplicationExpense?>(null) }
+    var milestoneToDelete by remember { mutableStateOf<ApplicationMilestone?>(null) }
     val completedSteps = application.milestones.count { it.isCompleted }
     val checkedDocs = application.checklist.count { it.isChecked }
 
@@ -117,11 +132,38 @@ fun BudgetDetailScreen(
                 ) {
                     Text(text = "Add Expense")
                 }
-                TextButton(
-                    onClick = { showBudgetDialog = true },
+                OutlinedButton(
+                    onClick = { showEditPlanDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = "Edit Budget Limit")
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
+                    Text(text = "Edit Plan")
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = { showBudgetDialog = true }) {
+                    Text(text = "Quick Budget Limit")
+                }
+                TextButton(
+                    onClick = { showDeletePlanDialog = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = DangerRed)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                    Text(text = "Delete Plan")
                 }
             }
         }
@@ -203,7 +245,7 @@ fun BudgetDetailScreen(
                     milestone = milestone,
                     applicationName = application.serviceName,
                     onToggleCompleted = { onToggleMilestoneCompleted(milestone.id) },
-                    onDelete = { onDeleteMilestone(milestone.id) },
+                    onDelete = { milestoneToDelete = milestone },
                     onClick = { onTaskClick(milestone.id) }
                 )
             }
@@ -296,7 +338,7 @@ fun BudgetDetailScreen(
                 ExpenseItemCard(
                     expense = expense,
                     onTogglePaid = { onToggleExpensePaid(expense.id) },
-                    onDelete = { onDeleteExpense(expense.id) }
+                    onDelete = { expenseToDelete = expense }
                 )
             }
         }
@@ -419,6 +461,177 @@ fun BudgetDetailScreen(
                         editingChecklistItem = null
                     }
                 ) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    if (showEditPlanDialog) {
+        var nameInput by remember { mutableStateOf(application.serviceName) }
+        var deptInput by remember { mutableStateOf(application.department) }
+        var budgetInput by remember { mutableStateOf(application.targetBudget.toString()) }
+        var deadlineInput by remember { mutableStateOf(application.deadlineLabel) }
+        var nameError by remember { mutableStateOf<String?>(null) }
+        var deptError by remember { mutableStateOf<String?>(null) }
+        var budgetError by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { showEditPlanDialog = false },
+            title = { Text(text = "Edit Application Plan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = {
+                            nameInput = it
+                            nameError = null
+                        },
+                        label = { Text(text = "Application Name *") },
+                        isError = nameError != null,
+                        supportingText = nameError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = deptInput,
+                        onValueChange = {
+                            deptInput = it
+                            deptError = null
+                        },
+                        label = { Text(text = "Department or Service *") },
+                        isError = deptError != null,
+                        supportingText = deptError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = budgetInput,
+                        onValueChange = {
+                            budgetInput = it
+                            budgetError = null
+                        },
+                        label = { Text(text = "Target Budget *") },
+                        isError = budgetError != null,
+                        supportingText = budgetError?.let { msg -> { Text(text = msg) } },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                    OutlinedTextField(
+                        value = deadlineInput,
+                        onValueChange = { deadlineInput = it },
+                        label = { Text(text = "Deadline (Optional)") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        nameError = FormValidation.validateRequiredText(
+                            value = nameInput,
+                            fieldLabel = "Application name"
+                        )
+                        deptError = FormValidation.validateRequiredText(
+                            value = deptInput,
+                            fieldLabel = "Department or service"
+                        )
+                        budgetError = FormValidation.validatePositiveAmount(
+                            rawValue = budgetInput,
+                            fieldLabel = "Target budget"
+                        )
+                        if (nameError == null && deptError == null && budgetError == null) {
+                            if (onUpdateApplication(nameInput, deptInput, budgetInput.trim().toDouble(), deadlineInput)) {
+                                showEditPlanDialog = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(text = "Save Changes")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditPlanDialog = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    if (showDeletePlanDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeletePlanDialog = false },
+            title = { Text(text = "Delete Application Plan?") },
+            text = {
+                Text(
+                    text = "Deleting \"${application.serviceName}\" will permanently remove " +
+                        "${application.expenses.size} expense(s), ${application.milestones.size} task(s), " +
+                        "and ${application.checklist.size} checklist item(s). This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeletePlanDialog = false
+                        onDeleteApplication()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) {
+                    Text(text = "Delete Plan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeletePlanDialog = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    expenseToDelete?.let { exp ->
+        AlertDialog(
+            onDismissRequest = { expenseToDelete = null },
+            title = { Text(text = "Delete Expense?") },
+            text = {
+                Text(text = "Remove \"${exp.title}\" (${formatCurrency(if (exp.actualAmount > 0.0) exp.actualAmount else exp.plannedAmount)}) from this plan?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteExpense(exp.id)
+                        expenseToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) {
+                    Text(text = "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { expenseToDelete = null }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
+    }
+
+    milestoneToDelete?.let { ms ->
+        AlertDialog(
+            onDismissRequest = { milestoneToDelete = null },
+            title = { Text(text = "Delete Task?") },
+            text = {
+                Text(text = "Remove task \"${ms.title}\" from this application plan?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteMilestone(ms.id)
+                        milestoneToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) {
+                    Text(text = "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { milestoneToDelete = null }) {
                     Text(text = "Cancel")
                 }
             }

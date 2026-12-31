@@ -186,6 +186,50 @@ class ApplyBudgetViewModel(
         }
     }
 
+    fun updateApplicationDetails(
+        applicationId: String,
+        serviceName: String,
+        department: String,
+        targetBudget: Double,
+        deadlineLabel: String
+    ): Boolean {
+        val trimmedName = serviceName.trim()
+        if (trimmedName.isEmpty()) {
+            setError("Application name cannot be empty.")
+            return false
+        }
+        val current = _uiState.value.applicationById(applicationId) ?: run {
+            setError("Application not found.")
+            return false
+        }
+        val draft = current.copy(
+            serviceName = trimmedName,
+            department = department.trim(),
+            deadlineLabel = deadlineLabel.trim()
+        )
+        return when (val result = budgetManager.applyBudget(draft, targetBudget)) {
+            is BudgetResult.Success -> {
+                replaceApplication(result.updatedBudget, result.summary)
+                true
+            }
+            is BudgetResult.Error -> {
+                setError(result.message)
+                false
+            }
+        }
+    }
+
+    fun deleteApplication(applicationId: String) {
+        _uiState.update { state ->
+            state.copy(
+                applications = state.applications.filterNot { it.id == applicationId },
+                summaries = state.summaries - applicationId,
+                errorMessage = null
+            )
+        }
+        persistCurrentState()
+    }
+
     fun addExpense(
         applicationId: String,
         title: String,
